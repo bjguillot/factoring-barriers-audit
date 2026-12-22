@@ -1,0 +1,639 @@
+\documentclass[11pt, a4paper]{article}
+
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+  \usepackage{microtype}
+\else
+  \usepackage{fontspec}
+  \IfFontExistsTF{Latin Modern Roman}{\setmainfont{Latin Modern Roman}}{\IfFontExistsTF{Noto Sans}{\setmainfont{Noto Sans}}{}}
+\fi
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\PassOptionsToPackage{hyphens}{url}
+\usepackage[hidelinks,
+  pdftitle={Empirical Complexity Barriers and Structural Bounds Across Ten Classical Integer Factorization Constructions},
+  pdfauthor={B. J. Guillot}]{hyperref}
+
+% Compiles cleanly under both pdfLaTeX (arXiv default) and LuaLaTeX/XeLaTeX.
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{heuristic}{Heuristic}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\FF}{\mathbb{F}}
+\newcommand{\Res}{\operatorname{Res}}
+\newcommand{\Cl}{\operatorname{Cl}}
+\providecommand{\lcm}{\operatorname{lcm}}
+\newcommand{\tildeO}{\widetilde{O}}
+
+\title{\bfseries Empirical Complexity Barriers and Structural Bounds Across Ten Classical Integer Factorization Constructions}
+\author{B.\,J.\ Guillot\\ \small Independent Researcher\\ \small\url{https://github.com/bjguillot/factoring-barriers-audit}}
+\date{December 2026}
+
+\emergencystretch=3em
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a reproducible computational audit of ten concrete classical, algebraic, and circuit-contraction constructions targeting improved deterministic or subexponential integer factorization as of December~2026: flat-cut 2-adic Boolean tensor network contraction, non-linear General Number Field Sieve polynomial selection, deterministic $\tildeO(N^{1/5}) \to \tildeO(N^{1/6})$ lattice and order-finding methods, carry-bounded monic bilinear splittings over $\ZZ$, soft-homomorphism and Regev dual-lattice diagnostics, imaginary quadratic class groups $\Cl(-kN)$, post-Hertner divisor covers, Mulder--Hittmeir Conjecture~2.1 witness profiling, centered rank-3 Gao--Feng--Hu--Pan lattices (for $N=pq$ and $N=p^r q$), and genus-1 elliptic nets paired with St\u{a}nic\u{a}'s quadratic-image sieves. The audit separates three evidentiary tiers: (i)~one deterministic CRT uniqueness lemma, one Rayleigh/extreme-value occupancy heuristic, and two restricted structural propositions (a fixed-character squarefree quadratic-residue root-branching asymptotic and a genus-surrogate classification isolating $k \in \{3,15\}$ with $\gcd(k,N)=1$); (ii)~exact \texttt{BigInteger} algebraic certificates alongside explicitly labeled numerical enumerations, floating-point budget checks, and binary-ladder operation models; and (iii)~finite-scale experimental obstructions leaving named open interfaces unclosed. Oracle-aided structural profiles include $1{,}080$-modulus exact $O(\log m)$ Klein-sail profiling (including the $\alpha = 0.40$ Pollard--Strassen crossover), $220/220$ prime-divisor hits on the relaxed $1.5\times$-widened Mulder--Hittmeir interval, a $743{,}156$-prime-candidate avoidance sieve, and $0/225$ LLL-vs.-SVP differences across 128--384~bits; blind end-to-end correctness is certified separately across $22/22$ Mulder--Hittmeir, $28/28$ GFHP, $180/180$ $p^r q$ (with $r$ public), $140/140$ class-group, $80/80$ elliptic-net, $80/80$ quadratic-image, and $120/120$ composed GFHP+QI splits. All 21 dependency-free Java source files (19 executable audit suites plus 2 shared core modules, JDK~21+, deterministic up to documented probable-prime checks) ship with timing-scrubbed canonical logs and SHA-256 reproducibility manifests.
+\end{abstract}
+
+\section{Introduction and Scope of Audit}
+
+Local algebraic relaxations in integer factorization---introducing higher polynomial degrees, non-linear relations, auxiliary multipliers, higher-rank lattices, or circuit-contraction relaxations---frequently appear to unlock new degrees of freedom while leaving an underlying geometric, analytic, or 2-adic invariant intact. At the same time, finite experiments on specified parameterizations do not constitute paradigm-wide lower bounds. Accordingly, this technical note reports a strictly scoped computational audit of ten concrete constructions spanning classical and circuit-level frontiers of integer factorization through December~2026, separating three evidentiary tiers: (i)~restricted mathematical statements (one lemma, one heuristic, and two propositions), (ii)~exact \texttt{BigInteger} algebraic certificates alongside explicitly labeled numerical enumerations, floating-point checks, and modeled operation counts, and (iii)~finite experimental obstructions that leave explicitly named open constructions unclosed.
+
+Throughout, we reserve ``exact'' and ``certified'' strictly for finite algebraic identities and unconditional runtime assertions (e.g., recomputed pivoted-Bareiss Gram-determinant invariance, $|\det U| = 1$, $U B_{\mathrm{in}} = B_{\mathrm{out}}$, exact polynomial divisibility, and $pq = N$ checks), while explicitly distinguishing \emph{blind} factoring routines (receiving only $N$ and public parameters) from \emph{oracle-aided} structural profilers (which use known $p, q$ to measure conjecture witnesses, crossover exponents, or local character sums). Table~\ref{tab:master-summary} maps all ten audited constructions across 8 repository directories comprising 21 Java source files (19 executable audit suites run by the harness plus 2 shared core modules, \texttt{CauchyHermiteCore.java} and \texttt{MulBtnCompiler.java}; full suite-to-study mapping in \texttt{README.md}).
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\renewcommand{\arraystretch}{1.05}
+\caption{Summary of the ten audited factorization-related constructions (8 directories, 21 Java files = 19 harness suites + 2 shared modules, JDK~21+, deterministic seeds). Tags: \texttt{[B]}~blind, \texttt{[O]}~oracle-aided, \texttt{[S]}~structural/scoring diagnostic, \texttt{[N]}~numerical/floating-point, \texttt{[M]}~binary-ladder modeled \texttt{ModMul}. Acronyms: FME (fast multipoint evaluation), QR (quadratic residue), MI (mutual information), QI (quadratic-image), BASE-GCD (small-base trial GCD).}
+\label{tab:master-summary}
+\begin{tabular}{@{}rc>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{8.4cm}@{}}
+\toprule
+\textbf{\#} & \textbf{\S} & \textbf{Study/Directory} & \textbf{Target Frontier} & \textbf{Observed Empirical/Structural Finding} \\
+\midrule
+1 & \ref{sec:btn-gnfs} & \texttt{cauchy-\allowbreak hermite-\allowbreak factor/} & 2-adic BTN contraction (flat cuts) & \texttt{[S]} Local taper drops $65\text{b}\to 15\text{b}$ on $a=4$ only by halving shell-0 rank ($8/8\to 4/8$); flat crossing sector $W_1^{\otimes M}$ gives \texttt{MUL >= RAND} on 16/18 rows (other 2 within sampling range). \\
+\addlinespace[2pt]
+2 & \ref{sec:btn-gnfs} & \texttt{gnfs-\allowbreak poly-\allowbreak evolve/} & Non-linear $(3,3)$ vs.\ Kleinjung $(4,1)$ & \texttt{[S/N]} Recall-checked line sieve (\texttt{0} misses) gives $4.21\times$ \texttt{Klei}/\texttt{PrZi} 128b smooth-pair ratio ($n=3$, asymmetric selection); exact 3D-LLL numerical Murphy~$E$ favors Kleinjung $(4,1)$ by $10.5\times$ (256b) and $45.5\times$ (512b, $n=5$) under unmatched budgets (no $(3,3)$ advantage observed at tested scales). \\
+\addlinespace[2pt]
+3 & \ref{sec:det} & \texttt{det-\allowbreak factor-\allowbreak lab/} (v1) & Deterministic $N^{1/5} \to N^{1/6}$ & \texttt{[O/N]} Fincke--Pohst SVP (128--384b, 225 inst.): \texttt{0/225} diffs vs.\ LLL (\texttt{Med/Max = 0.00000}); \texttt{[B]} MH splits 7/7 (28--40b) + 15/15 (40--72b); \texttt{[O]} relaxed $1.5\times$-widened PRIME hits 220/220 and $r=2$ $m^2$-hits drop $20/60 \to 0/40$. \\
+\addlinespace[2pt]
+4 & \ref{sec:btn-gnfs} & \texttt{approx-\allowbreak frobenius-\allowbreak lab/} & Carry-bounded BGJT over $\ZZ$ & \texttt{[S]} Coefficientwise $AB-F=Q$ and resultant identities certified (10 moduli); linear \texttt{L1} beats \texttt{B1}/\texttt{B2}, where degree-$(3,2)$ carries hit a $77.9$--$82.9$b \texttt{MaxFactor} floor on 128b $N$. \\
+\addlinespace[2pt]
+5 & \ref{sec:groups-ec} & \texttt{regev-\allowbreak soft-\allowbreak hom-\allowbreak lab/} & Soft-homomorphisms \& Regev $\mathcal{L}^*$ & \texttt{[S]} Single-62b MI consistent with plug-in null bias ($|z|\le 1.87$, 30 tests; HGJ $|z|\le 2.06$); \texttt{[O]} $d=4$ lattice splits 59/60 (28--36b) while pooled classical DFT/log-phase estimators stay within noise of $0.2500$. \\
+\addlinespace[2pt]
+6 & \ref{sec:groups-ec} & \texttt{class-\allowbreak group-\allowbreak lab/} & Imaginary quadratic $\Cl(-kN)$ & \texttt{[O]} Euler RMS/theory ratios $0.837\to 0.968$ ($X=50\dots 5000$, within $3.2\%$ at $X=5000$ vs.\ Euler-guided $h$); \texttt{[B]} 140/140 splits (32--56b, OLS slope $0.1705$); \texttt{[O]} approx.\ $\sqrt{M}$ penalty; Prop.~\ref{prop:genus}: genus surrogate $<1$ iff admissible $k\in\{3,15\}$ (\texttt{[O]} $n=25$ sweep underpowered). \\
+\addlinespace[2pt]
+7 & \ref{sec:divisor} & \texttt{divisor-\allowbreak cover-\allowbreak lab/} & Umans--Wang $(1/3,1/3)$ covers & \texttt{[S/N]} $C=c=1.0$ sits at $0.97$--$1.00\times$ Chebyshev ratio; \texttt{FullCov} degrades with rank; finite-grid steering reference passes 8/8 (\texttt{[CAP-OK]}); 1D $D_{12}$ ($2.14\%$) matches random-cover proxy ($2.12\%$, exact $2.15\%$); 2D covers fall $2.5$--$3.3\times$ below random; 65k $n$-smoothness (all $m^2$ pairs) $1.00\%$ (rand.) vs.\ $53.38\%/48.56\%$ (1D symb.). \\
+\addlinespace[2pt]
+8 & \ref{sec:det} & \texttt{det-\allowbreak factor-\allowbreak lab/} (v2) & Conj.~2.1 scaling, CRT \& $\omega(d)$ & \texttt{[O]} $1{,}080$ balanced/unbalanced moduli ($\alpha\in[0.248,0.499]$, incl.\ 112b $\alpha=0.40$) stay $c(\ln)\le 0.714$; \texttt{[O]} 743k sieve sits at $1.03$--$1.05\times$ fixed-$T$ envelope; \texttt{[O]} within-mod work cross-proxy $0.97$--$1.19\times$ ($\omega\le 2$), $1.12$--$1.22\times$ (OddSF) vs.\ primes ($7/8$ rows $>1\times$; $1.20$--$1.55\times$ after modeled $\lcm$ penalty). \\
+\addlinespace[2pt]
+9 & \ref{sec:det} & \texttt{rank3-\allowbreak elliptic-\allowbreak lab/} (Rank-3) & GFHP rank-3 ($pq$ \& $p^r q$), shifts & \texttt{[B]} Exp~1A 28/28 (14 ROOT, 14 BSGS, 0 BASE-GCD); \texttt{[O]} Exp~1B centered GFHP beats HH $2.09$--$2.43\times$ Med25 ($2.72\times$ Max25 at 112b; $2.59\times$ 64b global max); \texttt{[O]} subset check $0.00000$; \texttt{[B]} $N=p^r q$ 180/180 ($r$ public) \& \texttt{[O]} 3-regime sweep (840 inst., $r=2,3,4$; Regime~3 descriptive). \\
+\addlinespace[2pt]
+10 & \ref{sec:groups-ec} & \texttt{rank3-\allowbreak elliptic-\allowbreak lab/} (Genus-1/QI) & Genus-1 nets, St\u{a}nic\u{a} QI \& GFHP+QI & \texttt{[O]} Hasse--Weil $|K+1|/(2\sqrt{\ell})\le 0.9891$ (3,640 checks); \texttt{[B]} 80/80 net splits (0 setup-GCDs, mean radius $\mathrm{NetAvg}\,B^*/2^{(b-0.5)/4}\in[0.34,0.47]$); \texttt{[B/M]} 80/80 QI splits (ModMul $0.73$--$1.08\times$, 36--48b); \texttt{[B/M]} 120/120 GFHP+QI splits (105 paired BSGS, ModMul $1.01$--$1.23\times$, 40--48b); \texttt{[O]} 0/280 true $j^*$ pruned, $0.85$--$1.03\times$ ($S=\{5,7\}$; $14.5\times$ at $|S|=5$). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Deterministic Factoring Frontier: \texorpdfstring{$\tildeO(N^{1/5}) \to \tildeO(N^{1/6})$}{Otilde(N\string^(1/5)) to Otilde(N\string^(1/6))}}\label{sec:det}
+
+On unconditional deterministic factoring, the peer-reviewed lineage progresses from Harvey~\cite{Harvey2021} (establishing exponent $1/5$) and Harvey--Hittmeir~\cite{HarveyHittmeir2022} (achieving $O(N^{1/5}(\log N)^{16/5}/\allowbreak(\log\log N)^{3/5})$ for general $N$, building on Hittmeir~\cite{Hittmeir2018,Hittmeir2021Lehman,Hittmeir2023Subset} and Coppersmith~\cite{Coppersmith1997}) to Gao, Feng, Hu, and Pan's rank-3 second-vector Coppersmith lattice~\cite{GaoFengHuPan2025}, which reduces the logarithmic numerator to $O(N^{1/5}(\log N)^{13/5}/(\log\log N)^{3/5})$ for balanced semiprimes $N=pq$ ($p < q$; \emph{Math.\ Comp.}\ 2026), while Harvey--Hittmeir's $(\log N)^{16/5}$ remains the general unconditional bound. In an unrefereed November~2026 preprint, St\u{a}nic\u{a}~\cite{Stanica2026} claims a general unconditional savings-factor improvement to $N^{1/5}\exp\!\left(-(\frac{\ln(4/3)}{50}+o(1))\ln N/\ln\ln N\right)$ via quadratic-image sieving (beating every fixed polylogarithmic factor), alongside a separate GRH-conditional result. On deterministic large-order element construction (returning a high-order element or a nontrivial factor of $N$), Oznovich and Volk~\cite{OznovichVolk2026} (SODA~2026) achieved $O(D^{1/2+o(1)})$ for order $\ge D$ on composite $N$ with $D \ge N^{1/6}$; Harvey and Hittmeir~\cite{HarveyHittmeir2026} (\emph{Res.\ Number Theory}, Dec.~2026; arXiv Jan.~2026) achieved order $> D$ in $O(\sqrt{D}(1+\log D)\log N/\sqrt{\log\log(D+2)})$ bit complexity for all $N \ge 3$ and $1 \le D < N-1$; and Nir~\cite{Nir2026} (May~2026 preprint) independently obtained $O(D^{1/2+o(1)})$ for $D > \exp(\sqrt{2\log N \log\log N})$ together with a simpler algorithm for $D < N$ in $O(D^{2.5+o(1)}\operatorname{polylog} N)$ (or certifying primality). Enabled by~\cite{HarveyHittmeir2026}, Mulder and Hittmeir~\cite{MulderHittmeir2026} (unrefereed Dec.~2026 preprint) introduced a conditional deterministic $O(N^{1/6+o(1)})$ algorithm for balanced semiprimes. (Unrefereed Oct.--Dec.~2026 claims of unconditional subexponential deterministic factoring---Rudich--Rousseau~\cite{RudichRousseau2026}, Shunia~\cite{ShuniaHexagon2026}, and Google Research's Cogentic $O(\exp(3(\ln N)^{3/4}))$ ($o(L_N[3/4, c])$ for every $c > 0$) manuscript~\cite{CogenticRepo2026,CogenticBlog2026}---are tracked separately in Section~\ref{sec:open-repro}.)
+
+\subsection{SVP Wall-1 Scaling, Centered GFHP, Higher-Rank Shifts, and \texorpdfstring{$N=p^r q$}{N = p\string^r q}}
+
+Throughout this subsection, empirical crossover exponents $\hat{\gamma}$ are computed via bracket-validated bisection locating where the certified baby-step bound $K$ crosses the interval-count scale $L = N^\gamma$ (defined below). All exact integral LLL reductions~\cite{LLL1982,deWeger1987} ($\delta = 0.99$) in this subsection and the quadratic-image suite enforce non-vacuous post-reduction assertions: recomputed pivoted-Bareiss~\cite{Bareiss1968} Gram-determinant invariance $\det(B_{\mathrm{out}} B_{\mathrm{out}}^T) = \det(B_{\mathrm{in}} B_{\mathrm{in}}^T)$, exact unimodularity $|\det U| = 1$, and $U B_{\mathrm{in}} = B_{\mathrm{out}}$, followed by stable nondecreasing exact-Euclidean-norm row sorting (preserving exact lattice equivalence and Gram determinant; LLL size-reduction holds on the pre-sort reduced basis; \texttt{StructuredFmeProbe} additionally asserts exact 2D-Gauss SVP optimality, while the \texttt{ApproxFrobeniusBench} and \texttt{SoftHomRegevProbe} reducers in Sections~\ref{sec:btn-gnfs}--\ref{sec:groups-ec} assert recomputed Gram-determinant invariance without materializing $U$).
+
+\paragraph{Laurent Taylor Family, Fincke--Pohst SVP Enumeration, and Quotient $v_3$ Escape.}
+For integers $u, v \ge 0$ with $D = u+v \ge 1$ and an interval $[p_0-\Delta, p_0+\Delta]$ around $p_0 \approx \sqrt{N}$ (balanced $N = pq$, $\Delta = N^{1/2-\gamma}$, $\delta = \Delta/p_0 \approx N^{-\gamma}$), let $\Lambda^{\mathrm{Lau}}_{u,v} \subset \ZZ^D$ be the $D\times D$ integer-scaled Taylor-coefficient lattice whose $D$ rows correspond to $(N/x)^j$ ($1 \le j \le u$) and $x^j$ ($1 \le j \le v$) and whose $k$-th column entry ($1 \le k \le D$, omitting the constant term) is the nearest-integer rounding of $2^P \Delta^k$ times the $k$-th Taylor coefficient at $p_0$ ($P = \max(64, D\max(1,\lfloor\log_2(p_0/\Delta)\rfloor)+64)$). With $S = u(u+1)+v(v+1)$, balanced row scales contribute $(N/p_0)^{u(u+1)/2} p_0^{v(v+1)/2} \approx p_0^{S/2}$, column weights contribute $\delta^{D(D+1)/2}$, and the remaining $D\times D$ binomial matrix $C_{u,v}$ is unimodular: since $(-1)^k\binom{j+k-1}{k}=\binom{-j}{k}$, its $(r,k)$ entry is $\binom{\alpha_r}{k}$ (zero constant term for $k \ge 1$) over the ordered tuple $(\alpha_1,\dots,\alpha_D) = (-1,\dots,-u,1,\dots,v)$; column-reducing to $(\alpha_r^k)/k!$, factoring out $\prod_r \alpha_r = (-1)^u u!v!$, reversing the first $u$ rows to increasing order via $u(u-1)/2$ swaps, and dividing the $(D+1)$-point consecutive-integer Vandermonde $\prod_{k=1}^D k!$ by $u!v!$ yields $\det(C_{u,v})=(-1)^u (-1)^{u(u-1)/2}=(-1)^{u(u+1)/2}\in\{\pm 1\}$. For the exact unrounded binomial matrix $C_{u,v}$ (with $P \ge 64$ keeping relative determinant rounding perturbation $O(D\cdot 2^{-64})$ on the rounded $u$-rows), the truncated-lattice unrounded volume-balance model $\det(\Lambda^{\mathrm{Lau}}_{u,v})^{1/D} \sim L = p/(2\Delta) \approx N^\gamma$ (after removing the uniform $2^P$ factor; note per-row $k \ge D+1$ Taylor remainders are $O(1)$ for $u \le v$, $(1,0)$, and embedded $\Lambda^{\mathrm{Lau}}_{1,1}$ vectors, whereas uncancelled $u > v$ rows incur positive ambient remainder exponent $u/2 - (D+1)\gamma$, e.g.\ $+1/9$ on $(2,1)$ and $+3/20$ on $(3,2)$) gives $S/(4D) - \gamma(D+1)/2 = \gamma$, i.e.\
+\begin{equation}\label{eq:laurent-wall}
+\gamma(u,v) = \frac{u(u+1)+v(v+1)}{2D(D+3)} \ge \frac{D+2}{4(D+3)}.
+\end{equation}
+The lower bound in~\eqref{eq:laurent-wall} is attained at $u=v$ for even $D$ (for odd $D \ge 1$, the attained minimum is $(D+1)^2/(4D(D+3)) > (D+2)/(4(D+3))$---including $1/4 > 3/16$ at $D=1$---so realized per-$D$ minima are non-monotone even though the lower bound rises monotonically from $1/5$ toward $1/4$ for $D \ge 2$, making $1/5$ the unique family-wide minimum at $(1,1)$). In \texttt{Coppersmith\allowbreak Barrier\allowbreak Audit.java} (TEST~1, oracle-aided, single 128-bit $N$, 3-point probe on bracket $[0.12, 0.32]$, LLL only), shortest-vector extraction gave $\hat{\gamma}(1,0)=0.2501$ (matching Eq.~\eqref{eq:laurent-wall}'s $1/4$ since $(1,0)$ has no embedded $\Lambda^{\mathrm{Lau}}_{1,1}$) and $\hat{\gamma}(u,v)=0.1979$ for $(1,1)$--$(3,3)$ (collapsing to the embedded $\Lambda^{\mathrm{Lau}}_{1,1}$ scale $1/5$ rather than Eq.~\eqref{eq:laurent-wall}'s ambient volume values $2/9, 3/14, 9/40, 2/9$). To test whether that offset reflected LLL slack or TEST~1's endpoint centering ($p_0 = p - \Delta$) and coarse 3-point probe, we implemented an untruncated numerical Fincke--Pohst~\cite{FinckePohst1985} SVP enumerator using exact \texttt{BigInteger} Gram--Schmidt inputs, normalized IEEE-754 \texttt{double} branch pruning ($10^{-5}$ conservative relative slack, throwing on any node-budget truncation), and exact \texttt{BigInteger} leaf-norm verification (self-tested against box-limited brute force on $[-4,4]^d$/$[-3,3]^5$ for reduced dims~2--5 plus planted unreduced bases in dims~3--6 with $\ge 290:1$ norm gap and a dim-6 anti-vacuity assertion requiring $\ge 28$ explored nodes), and ran a multi-scale oracle-aided audit (TEST~1B, 22-step bisection on bracket $[0.14, 0.28]$, 9-point grid error proxy plus true $p$) across 128b ($n=20$), 192b ($n=10$), 256b ($n=10$), and 384b ($n=5$) on all five shapes \texttt{(1,1), (2,1), (2,2), (3,2), (3,3)} ($225$ total instances). Across all 20 scale/shape rows (\texttt{[SVP-ENUM]}, zero truncations), median $\hat{\gamma}_{\mathrm{SVP}}$ lay in $[0.1996, 0.2005]$ (consistent with TEST~1's shape-independent $0.1979$ reflecting a configuration-dependent offset across its $p_0 = p - \Delta$ centering, $[0.12, 0.32]$ bracket, and 3-point probe vs.\ TEST~1B's $p_0 = p - \Delta/3$, $[0.14, 0.28]$, and 9-point probe; factors not isolated individually), \emph{both} the median and maximum per-instance exponent differences $\mathrm{Med}/\mathrm{Max}\,|\hat{\gamma}_{\mathrm{SVP}} - \hat{\gamma}_{\mathrm{LLL}}|$ were identically \textbf{\texttt{0.00000}} (\texttt{0/225} differences $> 10^{-9}$), and finite-size bit-gaps $g_{\mathrm{SVP}} = (0.2000 - \hat{\gamma}_{\mathrm{SVP}})\log_2 N$ spanned $[-0.18\text{ b},\, +0.06\text{ b}]$ (extremes at 384b $(1,1)$ and $(2,2)$). Because floating-point pruning does not supply an interval-certified lower bound and finite enumeration in $D \le 6$ does not prove an ambient all-rank theorem, we report this as reproducible numerical evidence that all 225 tested instances agree with LLL on the embedded $\Lambda^{\mathrm{Lau}}_{1,1}$ exponent $1/5$.
+
+For vectors outside the embedded rank-2 row span $\Lambda^{\mathrm{Lau}}_{1,1}$ (generated by the ambient $j=1$ rows of $N/x$ and $x$ in the same $2^P$-scaled coordinates, whose leading 2-column wedge scales as $N\delta^3$), balancing $(\det\Lambda^{\mathrm{Lau}}_{u,v}/\det\Lambda^{\mathrm{Lau}}_{1,1})^{1/(D-2)} \sim N^\gamma$ gives $(S-4)/4 - \gamma(D(D+1)/2-3) = \gamma(D-2)$, which simplifies identically to $\gamma = (S-4)/(2D(D+3)-20)$ under a primitive-projection volume model (assuming saturation index $[(\Lambda^{\mathrm{Lau}}_{1,1})^{\mathrm{sat}} : \Lambda^{\mathrm{Lau}}_{1,1}] = 1$, analogous to the shift-lattice quotient below) and yields predicted escape exponents $(8-4)/(36-20) = \mathbf{1/4 = 0.2500}$ on $(2,1)$ and $(12-4)/(56-20) = \mathbf{2/9 \approx 0.2222}$ on $(2,2)$ (not an unconditional saturation proof). Auditing norm-sorted $v_1, v_2, v_3$ across 20 independent 128-bit balanced semiprimes in \texttt{Rank3\allowbreak Second\allowbreak Vector\allowbreak Audit.java} (Exp~3, oracle-aided, 17-point interval scan) verified that $v_1, v_2$ stayed inside $\Lambda^{\mathrm{Lau}}_{1,1}$ ($0/20$ escapes), while linearly independent $v_3$ escaped $20/20$ times with medians $\mathbf{0.2509}$ (range $0.2500$--$0.2526$) on $(2,1)$ and $\mathbf{0.2227}$ (range $0.2215$--$0.2241$) on $(2,2)$.
+
+\paragraph{Blind and Centered-Window Gao--Feng--Hu--Pan vs.\ Harvey--Hittmeir.}
+In \texttt{Rank3\allowbreak Second\allowbreak Vector\allowbreak Audit.java} (Exp~1A--1B), we center GFHP on the same $[p_{\min}, p_{\max}]$ search window used by Harvey--Hittmeir via $p_{\mathrm{mid}} = \lfloor(p_{\min}+p_{\max})/2\rfloor$, $J = m\cdot\operatorname{round}((p_{\mathrm{mid}}-j)/m) + j$, and $X = \lceil(p_{\max}-p_{\min})/(2m)\rceil + 1$ (eliminating a factor-2 uncentered window penalty that previously masked GFHP's constant-factor advantage). Blind end-to-end factoring (Exp~1A, zero oracle, 32--44~bits, serving as a correctness check rather than a runtime race against trial division) solved $28/28$ balanced semiprimes ($0.8$--$3.8$\,ms) with zero trivial \texttt{BASE-GCD} hits: attributing channels explicitly, $14/28$ instances exited via blind square-discriminant root GCDs ($8/8$ at 32b, $4/8$ at 36b, $2/8$ at 40b, $0/4$ at 44b), while the remaining $14/28$ solved via the BSGS stage (BSGS-only average $k_{\mathrm{bound}} = 18.0, 24.7, 57.0$ at 36b, 40b, 44b). In an \textbf{oracle-aided} matched-modulus work-proxy comparison on $100/100$ balanced moduli (Exp~1B, $n=25$ per size across 64--112~bits, Newton-balanced $m$ vs.\ $L$, with asymmetric per-modulus sampling: the oracle-selected residue $j^*$ plus 24 random coprime residues for GFHP against 25 evenly spaced centers using step $\Delta = \lfloor\mathrm{span}/(2L)\rfloor$ for HH), centered GFHP achieved a $2.09$--$2.43\times$ median-proxy advantage over Harvey--Hittmeir on the evaluated centers. Here \texttt{Med25} and \texttt{Max25} denote the ratio (\texttt{GFHP/HH}) of the two arms' mean per-modulus median and maximum work proxies (not quantiles of per-modulus ratios): \texttt{Med25} ratios were \textbf{\texttt{0.469x} (64b), \texttt{0.463x} (80b), \texttt{0.478x} (96b), and \texttt{0.411x} (112b)}, while sampled-maximum \texttt{Max25} ratios were \texttt{0.431x, 0.432x, 0.461x, 0.368x} (up to $2.72\times$ at 112b; these 80--112b figures are point ratios of arm means without confidence intervals, where including $j^*$ in slot~0 shifts a 25-sample median rank by at most one order-statistic step, while \texttt{Max25} reflects the sampled 25-element maximum including $j^*$, with the exhaustive 64b audit serving as the sampling-free anchor). An oracle-aided exhaustive all-$\varphi(m)$ vs.\ all-$L$-center verification at 64~bits ($n=10$) confirmed a mean global-max proxy ratio of \textbf{\texttt{0.386x}} ($2.59\times$; \texttt{3,939.6} vs.\ \texttt{10,209.2}), a smaller ratio than the 64b 25-modulus sampled \texttt{Max25} ratio (\texttt{0.431x}; the 10-modulus exhaustive cohort overlaps the first 10 seeds of the 25-modulus grid).
+
+\paragraph{Higher-Rank Shift Lattices and Ideal-Quotient Audit.}
+Let $f(x) = mx + j$ ($p = m x_0 + j$, $u \equiv j m^{-1} \pmod N$, $|x_0| \le X$) and form the full rank-$(d+1)$ shift lattice $\Lambda^{\mathrm{sh}}_{t,d} \subset \ZZ^{d+1}$ ($1 \le t < d$) spanned by the $X$-weighted coefficient vectors of $N^{t-i}(x+u)^i$ ($0 \le i < t$) and $x^k(x+u)^t$ ($0 \le k \le d-t$). Under the row-basis convention, multiplying the square basis of $\Lambda^{\mathrm{sh}}_{1,d-t+1}$ on the right by the $(d-t+2)\times(d+1)$ $X$-weighted multiplication matrix $M$ of $f(x)^{t-1}$ yields the ideal sublattice $\mathcal{I}_{t,d} := f(x)^{t-1}\Lambda^{\mathrm{sh}}_{1,d-t+1} \subseteq \Lambda^{\mathrm{sh}}_{t,d}$ (writing $f(x) = m(x+u) - eN$ for $e = (mu-j)/N \in \ZZ$, expanding $f^{t-1}$ and $x^k = ((x+u)-u)^k$ places every term $N^{t-1-i}x^k(x+u)^{i+1}$ inside $\operatorname{span}_\ZZ\{N^{t-s}(x+u)^s\}_{s<t} \oplus \operatorname{span}_\ZZ\{x^{k'}(x+u)^t\}_{k'\le d-t} = \Lambda^{\mathrm{sh}}_{t,d}$ for $X \in \ZZ_{>0}$ and $\gcd(m,N)=1$), whose Gram determinant factors exactly as $\det G(\mathcal{I}_{t,d}) = \det(M M^T)\cdot\det G(\Lambda^{\mathrm{sh}}_{1,d-t+1})$. Define the raw Gram-determinant quotient ratio $\operatorname{covol}(\Lambda^{\mathrm{sh}}_{t,d}/\mathcal{I}_{t,d}) := \sqrt{\det G(\Lambda^{\mathrm{sh}}_{t,d})/\det G(\mathcal{I}_{t,d})}$, which equals the orthogonal projected covolume of $\Lambda^{\mathrm{sh}}_{t,d}/\mathcal{I}_{t,d}^{\mathrm{sat}}$ \emph{divided by} the saturation index $[\mathcal{I}_{t,d}^{\mathrm{sat}} : \mathcal{I}_{t,d}]$. Because sublattice inclusion alone gives only $\lambda_1(\Lambda^{\mathrm{sh}}_{t,d}) \le \lambda_1(\mathcal{I}_{t,d})$ and does not lower-bound ambient non-ideal vectors, we report the Exp~2 results in \texttt{Rank3\allowbreak Second\allowbreak Vector\allowbreak Audit.java} (20 independent 128-bit balanced $N$ per shape, oracle-aided, with 6-point $\gamma$-grid feasibility checks) strictly as finite reduced-basis evidence rather than an all-rank lower bound:
+\begin{itemize}[nosep]
+\item Exact \texttt{BigInteger} Gram-determinant factorization $\det G(\mathcal{I}_{t,d}) = \det(M M^T)\cdot\allowbreak \det G(\Lambda^{\mathrm{sh}}_{1,d-t+1})$ verified with zero tolerance on every instance; at $\gamma = 0.20$ ($m_0 = \texttt{nextCoprimeOdd}(\lfloor N^{0.20}\rfloor)$, $X_0 = \lceil\sqrt{N}/m_0\rceil$) for $t=2$, $\ln\operatorname{covol}(\Lambda^{\mathrm{sh}}_{2,d}/\mathcal{I}_{2,d})$ matched its algebraic leading term $2\ln N - d\ln m_0$ (exact up to $O((j/(m_0 X_0))^2)$) to within $10^{-10}$, giving median $\log_N(\operatorname{covol}/N) = 1 - d\log_N m_0$ equal to $+0.4000$, $+0.2000$, and $+0.0000$ for $(2,3), (2,4), (2,5)$ (with $(2,5)$ sitting on the $N^{t/2}$ boundary).
+\item Minimizing reduced-basis $\ell_1$-norm ($\lfloor\|g(xX)\|_1/p^t\rfloor \le m$, using the $X$-weighted coefficient $\ell_1$-norm) across all $2^{d+1}-(d+2)$ Boneh--Durfee~\cite{BonehDurfee2000} row subsets at every bisection step (up to 57 subsets at $(2,5)$) produced \textbf{\texttt{MaxGain = 0.00000}} (\texttt{[NO-GAIN]}) on every shape across all five audited shapes $(1,2), (1,3), (2,3), (2,4), (2,5)$ (\texttt{Full Med/Min == AllSub Med/Min} to 4 decimals: $0.2001/0.1980$ on $(1,2)$ through $0.2007/0.1975$ on $(2,5)$), documenting empirical equality of the discrete reduced-row bisection outputs on these $5 \times 20 = 100$ samples rather than a theorem over all lattice vectors.
+\item Observed non-ideal reduced-basis medians sat at $0.2507$ on $(2,3)$ and $0.2227, 0.2220$ on $(2,4), (2,5)$ (numerically tracking the $1/4$ and $2/9$ quotient exponents observed in the Laurent family).
+\end{itemize}
+Bivariate Coron~\cite{Coron2004} phase transitions against $\beta_k = (k+1)/(4k+2)$ ($k=2$: $\beta=0.305$ vs.\ $3/10 = 0.3000$; $k=3$: $\beta=0.286$ vs.\ $2/7 \approx 0.2857$; single 96b $N$, $n=1$, oracle-aided) and exact unrounded 2D-Gauss Harvey--Hittmeir FME shift pseudorandomness in \texttt{Structured\allowbreak Fme\allowbreak Probe.java} (scaled by $p_0^3/\Delta$ with zero fixed-point rounding, exact tie-termination guard, oracle-aided $2^E \equiv 2^{k_{\mathrm{true}}} \pmod p$ check, \texttt{uniqShifts} $= 0.99652, 1.00000, 1.00000$ across the three audited bit-lengths) remained unchanged.
+
+\paragraph{Power-Divisor Regime $N = p^r q$ ($r \in \{2, 3, 4\}$) and Three-Regime Sweep.}
+In \texttt{Rank3\allowbreak Power\allowbreak Divisor\allowbreak Audit.java} (building on~\cite{GaoFengHuPan2025,HarveyHittmeir2022Power,HalesHiary2022,HerrmannMay2008,CHGN2008,CohnHeninger2012}), blind end-to-end factoring (EXP~1, zero oracle, with $r$ given as public input on the balanced $\alpha \approx 1/2$ window $q \in [\frac{1}{2}\sqrt{N}, 2\sqrt{N}]$ inside the pure-BSGS regime) solved $180/180$ instances (30 each at nominal target sizes $r=2$ [64, 80b], $r=3$ [72, 96b], $r=4$ [80, 112b]; actual bit-lengths sit slightly below nominal $b$ due to $p$-bit rounding) with $100.0\%$ $v_2$-selection and zero \texttt{BASE-GCD} hits. Separating the theoretical FME/BSGS work proxy $L + (2k_{\max}+1)$ from naive-prototype counts (normalizing against the nominal scale $r^{1/4} 2^{(b-0.5)/(4r)}$) gave nominal-normalized proxies $1.379\times \to 1.362\times$ ($r=2$), $1.086\times \to 1.027\times$ ($r=3$), and $0.969\times \to 0.818\times$ ($r=4$), while prototype execution used \texttt{1.00} base on average, \texttt{249} to \texttt{204,272} binary-ladder modeled \texttt{ModMuls}, and \texttt{6.9} to \texttt{185.9} explicit GCDs (including prime-power extraction).
+
+Sweeping target $\alpha = \log_N(p^r) \in \{0.50, 0.55, 0.60, 0.70, 0.80, 0.85, 0.90\}$ (sampled within $\pm 0.015$ of target $\alpha$) across 20 independent moduli per $(r, \text{bits}, \alpha)$ cell at nominal 128b and 160b ($840$ total instances; EXP~2, oracle-aided, $b_1 = N$, $b_2 = (M_j + Xx)^r$, $b_3 = (M_j + Xx)^{r+1}$, $c_1$ denoting the coefficient on $b_1$; logs also print the high-dimensional Coppersmith comparator $\alpha(1-\alpha)/r$) mapped three regimes across $r \in \{2, 3, 4\}$: (1)~\emph{Pure BSGS} ($\alpha \le \frac{2r}{2r+3}$: $c_1=0$ on $20/20$, $\hat{\gamma} \approx \frac{\alpha}{2r}$); (2)~\emph{Rank-3 Coppersmith Active} ($\frac{2r}{2r+3} < \alpha \le \frac{3r}{3r+2}$, where $\frac{\alpha}{2r}$ meets $\frac{1-\alpha(1-1/r)}{5}$ at $\alpha=\frac{2r}{2r+3}$: $c_1 \ne 0$ on $20/20$, tracking $\frac{1-\alpha(1-1/r)}{5}$); and (3)~\emph{2D Trivial-Sublattice Collapse} ($\alpha > \frac{3r}{3r+2}$, the modeled second-vector crossing where $w_2 = b_1 - q b_2 \in \operatorname{span}(b_1, b_2)$, whose norm scales as $NX/p \approx N^{1-\gamma}$ (since $X \approx pN^{-\gamma}$), competes with the modeled second-vector scale $p^r N^{\gamma_2}$ at $\gamma_2 = \frac{1-\alpha+\alpha/r}{5}$, i.e.\ $1-\gamma_2 < \alpha+\gamma_2 \iff \alpha > \frac{3r}{3r+2}$, consistent with $v_2$ collapsing into $\operatorname{span}(b_1, b_2)$; no closed-form Regime-3 exponent is derived; note $\frac{2r}{2r+3} < \frac{r}{r+1} < \frac{3r}{3r+2}$ for all $r \ge 1$, and EXP~2 characterizes the rank-3/BSGS-on-$p$ channel: trivial $q$-side Pollard--Strassen at $(1-\alpha)/2$ beats Pure BSGS $\alpha/(2r)$ for $\alpha > \frac{r}{r+1}$ ($0.667, 0.75, 0.80$ for $r=2,3,4$), while it beats the active rank-3 exponent $\gamma_2 = \frac{1-\alpha+\alpha/r}{5}$ precisely for $\alpha > \frac{3r}{3r+2}$---the Regime-3 boundary itself---alongside the logged high-dimensional Coppersmith comparator $\alpha(1-\alpha)/r$): at 160b, median $\hat{\gamma}$ turns upward clearly for $r=2$ ($\alpha^* = 0.750$: $0.1276$ at $\alpha=0.70 \to 0.1307, 0.1390, 0.1473$ at $0.80, 0.85, 0.90$), flattens then rises for $r=3$ ($\alpha^* = 9/11 \approx 0.818$: $0.0919$ at $0.80 \to 0.0917$ at $0.85 \to 0.0980$ at $0.90$), and turns up on the single post-boundary cell for $r=4$ ($\alpha^* = 6/7 \approx 0.857$: $0.0727$ at $0.85 \to 0.0737$ at $0.90$).
+
+\subsection{Mulder--Hittmeir (\texorpdfstring{$N^{1/6}$}{N\string^(1/6)}), Extended Blind Factoring, CRT Uniqueness, and Bounded-\texorpdfstring{$\omega(d)$}{omega(d)}}
+
+Mulder and Hittmeir~\cite{MulderHittmeir2026} exploit $(ap+bq)^2 - (ap-bq)^2 = 4abN$ conditional on Conjecture~2.1 (existence of $1 \le a,b \le (\log N)^c$ and a prime $m \in [(2q)^{1/3}, 2q^{1/3}]$ with $m \mid (ap-bq)$; our integer audit uses the slightly narrower subinterval $I_q^{\mathrm{audit}} = [\lceil(2q)^{1/3}\rceil, 2\lfloor q^{1/3}\rfloor] \subseteq [(2q)^{1/3}, 2q^{1/3}]$, so every witness in $I_q^{\mathrm{audit}}$ is automatically valid for Conjecture~2.1). Their preprint already includes balanced-semiprime witness statistics and a proof-of-concept implementation reaching 100~bits; our audit complements their work with an independent blind correctness harness, an exact $O(\log m)$-step positive-quadrant optimizer, a $1{,}080$-modulus unbalanced $\alpha$-stratification, a $743{,}156$-prime-candidate avoidance sieve, a deterministic CRT lemma, and a bounded-$\omega(d)$ cross-proxy audit.
+
+In \texttt{Mulder\allowbreak Hittmeir\allowbreak Lab.java}, our blind $N$-derived proxy-interval prototype (capped at $a+b \le 200$ and 20 bases) solved $7/7$ balanced semiprimes at 28--40~bits (EXP~1, $0$--$7$\,ms) and, in \textbf{EXP~1B}, solved \textbf{$15/15$ balanced semiprimes across 40--72~bits} (3 per size: \texttt{40b} 1--7 pairs, 3.3\,ms; \texttt{48b} 1--6 pairs, 11.3\,ms; \texttt{56b} 2--7 pairs, 74.0\,ms; \texttt{64b} 2--28 pairs, 4,909.7\,ms; \texttt{72b} 2--7 pairs, $|I_{\mathrm{QR}}| \in [226, 255]$, $K+1 \in [3{,}111, 7{,}888]$, 3,801.3\,ms; 12/15 via \texttt{FME-gcd}, 3/15 via \texttt{direct-modN}, 0 via \texttt{trial-I}). As expected at 40--72~bits, polylogarithmic factors and heavy pair-count tails dominate runtime, so EXP~1B certifies blind correctness rather than competing with~\cite{MulderHittmeir2026}'s 100-bit benchmark. In EXP~2 (oracle-aided, Table~\ref{tab:mh-exp2}), enumerating coprime pairs $(a,b)$ by increasing $a+b$ (capped at $300$ pairs) audited two regimes: (i)~on the $1.5\times$-widened (in log-measure) interval $[q^{1/3}, 2q^{1/3}]$ (a relaxation of Conjecture~2.1's narrow dyadic $I_q$), \textbf{$220/220$ moduli admitted a prime divisor of $ap-bq$} with first-hit indices comparable to the Mertens first-hit expectation $1/\rho = \log_2(q^{1/3}) = (\log_2 N)/6$ (from $\rho = \sum_{m \in [Y,2Y]} 1/m \approx \ln 2/\ln Y$ at $Y = q^{1/3}$), and any divisor (prime or composite) hit within $2.4$--$3.0$ pairs on average; while (ii)~a strengthened prime-square variant requiring $m^2 \mid (ap-bq)$ for $m \in [q^{1/5}, 2q^{1/5}]$ decayed in order of magnitude consistent with the $O(N^{-1/10}/\ln N)$ per-pair scaling (at $Y = q^{1/5} \approx N^{1/10}$, $\ln Y \approx (\ln N)/10$ gives $\approx 6.9\,N^{1/10}/\ln N$ primes and per-pair hit sum $\sum_{m\in[Y,2Y]} m^{-2} \approx 5\,N^{-1/10}/\ln N$).
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\caption{Oracle-aided EXP~2 first-hit pair indices in \texttt{Mulder\allowbreak Hittmeir\allowbreak Lab.java} (coprime $(a,b)$ ordered by increasing $a+b$, capped at 300 pairs): prime divisor and any divisor (prime or composite) in the $1.5\times$-widened interval $[q^{1/3}, 2q^{1/3}]$ (with Mertens expectation $\log_2(q^{1/3})$), plus strengthened $r=2$ prime-square hits ($m^2 \mid (ap-bq)$) on $[q^{1/5}, 2q^{1/5}]$; p95 denotes the 95th percentile.}
+\label{tab:mh-exp2}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Size ($n$)} & \textbf{PRIME hit} & \textbf{PRIME avg (Mertens)} & \textbf{p95/max} & \textbf{Any div.\ avg (p95/max)} & \textbf{$r=2$ $m^2$-hit} \\
+\midrule
+64b ($n=60$) & 60/60 & 14.0 ($\sim 10.7$) & 41 / 85 & 2.4 (5 / 16) & 20/60 \\
+80b ($n=60$) & 60/60 & 15.7 ($\sim 13.3$) & 39 / 77 & 2.7 (7 / 10) & 10/60 \\
+96b ($n=60$) & 60/60 & 16.4 ($\sim 16.0$) & 41 / 59 & 3.0 (8 / 11) & 2/60 \\
+112b ($n=40$) & 40/40 & 23.3 ($\sim 18.7$) & 68 / 135 & 2.7 (7 / 9) & 0/40 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Exact $O(\log m)$-Step Klein-Sail Profiling (Balanced \& Unbalanced $p < q$, $p \sim N^\alpha$, incl.\ $\alpha = 0.40$).}
+For every odd prime $m \in I_q^{\mathrm{audit}}$ with $m \nmid pq$ and $r_m = pq^{-1}\bmod m$ (excluding $m \mid pq$ since $r_m = 0 \iff m \mid p$ is impossible for prime $p > 2q^{1/3}$ and only arises near $\alpha \approx 1/4$, where $\gcd(m, N) = p$ factors $N$ outright; at realized $\alpha = 0.248$ in our 80b sweep, $p < \min I_q^{\mathrm{audit}}$, avoiding $m \mid p$), \texttt{Mulder\allowbreak Hittmeir\allowbreak Audit\allowbreak V2.java} computes the exact minimum of $\max(a,b)$ on the positive-quadrant lattice intersection $\mathcal{Q}_m = \{(a,b)\in\ZZ_{>0}^2 : ar_m \equiv b\pmod m\}$ in $O(\log m)$ Euclidean arithmetic iterations by tracking successive Euclidean sail-edge vectors $(a_{\mathrm{pos}}, u_{\mathrm{pos}})$ and $(a_{\mathrm{neg}}, -u_{\mathrm{neg}})$ and evaluating the edge-interior candidates $(a_{\mathrm{pos}} + t a_{\mathrm{neg}},\, u_{\mathrm{pos}} - t u_{\mathrm{neg}})$ at $t^* = \lfloor(u_{\mathrm{pos}} - a_{\mathrm{pos}})/(a_{\mathrm{neg}} + u_{\mathrm{neg}})\rfloor$, $t^*+1$, and endpoints in $O(1)$ per step (implementation validated exhaustively against brute force on all $1{,}380$ pairs $(m, r)$ for $m \in \{17, 101, 257, 1009\}$, including the worst case $r_m = m-1$). Because $(1, r_m) \in \mathcal{Q}_m$ satisfies $\max(a,b) \le m-1 < m$, any optimum has $\gcd(a,b) < m$; since $m$ is prime, dividing by $\gcd(a,b)$ preserves $ar_m \equiv b\pmod m$ and makes coprimality automatic. (Unlike Minkowski's $\sqrt{m}$ bound on the full lattice $\Lambda_m$, the positive-quadrant minimum reaches $\lceil m/2\rceil$ at $r_m = m-1$.) Table~\ref{tab:klein-sail} summarizes the $1{,}080$-modulus profile.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{1.5pt}
+\caption{Oracle-aided exact Klein-sail Conjecture~2.1 witness profile (\texttt{Mulder\allowbreak Hittmeir\allowbreak Audit\allowbreak V2.java}, $1{,}080$ total moduli: $340$ balanced + $740$ unbalanced; \texttt{Avg/Med/p95/Max} summarize the per-modulus minimax witness $w(N) := \min_{m \in I_q^{\mathrm{audit}}}\min\{\max(a,b) : (a,b) \in \mathcal{Q}_m,\ \gcd(a,b)=1\}$; $|I_q|$ = per-row mean prime count in $I_q^{\mathrm{audit}}$ at realized bit-lengths; \texttt{Min $ab$} = mean per-modulus minimum $ab$; $c(\ln) := \ln(\max w)/\ln\ln N$ computed from \texttt{Max}, noting base-2 scales $c$ multiplicatively by $\ln\ln N / \ln\log_2 N$; \texttt{Euc/$m$} = average Euclidean steps per prime). Unbalanced rows summarize endpoint stratum means (80b: 5 strata $\alpha \in \{0.50, 0.45, 0.40, 0.35, 0.25\} \times 100$; 96b: 3 strata $\alpha \in \{0.45, 0.40, 0.35\} \times 60$) and global stratum max.}
+\label{tab:klein-sail}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Regime} & $n$ & \textbf{$\alpha$} & \textbf{$|I_q|$} & \textbf{Avg/Med/p95/Max} & \textbf{Max $c$} & \textbf{Min $ab$} & \textbf{Euc/$m$} \\
+\midrule
+96b bal. & 100 & 0.498 & 4,046 & 5.47/5/11/12 & 0.592 & 10.5 & 10.2 \\
+112b bal. & 100 & 0.499 & 22,255 & 6.83/6/13/19 & 0.677 & 14.1 & 11.7 \\
+128b bal. & 100 & 0.499 & 123,687 & 6.58/7/12/13 & 0.572 & 12.7 & 13.3 \\
+144b bal. & 40 & 0.499 & 703,163 & 7.50/8/15/17 & 0.615 & 16.2 & 14.9 \\
+\midrule
+80b $\alpha=0.50 \to 0.25$ & 500 & $0.498 \to 0.248$ & $759 \to 50{,}341$ & mean $4.80 \to 6.70$ (max 17) & $\le 0.706$ & $8.1 \to 13.3$ & $8.6 \to 12.5$ \\
+96b $\alpha=0.45 \to 0.35$ & 180 & $0.448 \to 0.353$ & $11{,}290 \to 78{,}387$ & mean $5.55 \to 6.30$ (max 20) & $\le 0.714$ & $11.2 \to 12.0$ & $11.1 \to 12.9$ \\
+112b $\alpha=0.40$ (anchor) & 60 & 0.401 & 227,553 & 6.75/7/14/16 & 0.637 & 15.2 & 13.9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Over balanced 96--144b moduli, the median rises monotonically ($5 \to 6 \to 7 \to 8$) and the non-monotone means ($5.47, 6.83, 6.58, 7.50$) are comparable in scale to the Rayleigh expectation $\sqrt{\pi/2}/\sqrt{4\cdot(12\ln 2/\pi^2)}\sqrt{\ln N} + 0.5 \approx 0.683\sqrt{\ln N} + 0.5$ ($6.07 \to 7.32$, with $+0.5$ continuity correction and mixed-sign model-SE deviations $-2.06, +1.00, -1.04, +0.32$ from the unrounded prefactor $0.6826$ using per-row model SEs $0.291, 0.314, 0.336, 0.564$ for $n=100,100,100,40$), though the narrow $22\%$ span in $\sqrt{\ln N}$ cannot discriminate the asymptotic slope (independently, an unrefereed 2026 Zenodo preprint by Ren~\cite{Ren2026} studies the same minimax functional $w(N)$ on $[(2q)^{1/3}, 2q^{1/3}]$ and reports a proof that fixed interior quantiles scale as $\Theta(\sqrt{\log N})$ uniformly in $p$, while leaving the every-pair conjecture open; our Heuristic~\ref{heur:gumbel} and Table~\ref{tab:klein-sail} complement this with the explicit Rayleigh prefactor $0.6826$, unbalanced-$\alpha$ stratification, and finite-$N$ extreme-value calibration). In unbalanced regimes $p < q$, $p \sim N^\alpha$---including the exact $\alpha = 2/5 = 0.40$ crossover where deterministic Pollard--Strassen / BSGS ($\alpha/2$) meets conditional $q^{1/3}$ ($(1-\alpha)/3$) and Harvey's unconditional $1/5$ simultaneously (whereas trial division $N^\alpha$ meets $(1-\alpha)/3$ at $\alpha = 1/4$)---witnesses stay below $c(\ln) \le 0.714$ across all $1{,}080$ moduli.
+
+\paragraph{CRT Uniqueness, Rayleigh Occupancy Envelope, and 743,156-Prime-Candidate Avoidance Sieve.}
+\begin{lemma}[Deterministic CRT Uniqueness on $I_q$]\label{lem:crt-cap}
+Let $q$ be an integer for which $I_q^{\mathrm{audit}} = [\lceil(2q)^{1/3}\rceil, 2\lfloor q^{1/3}\rfloor]$ contains at least three primes (the least such integer for $I_q^{\mathrm{audit}}$ is $q = 1{,}000$, and the condition is non-monotone in $q$, failing again at $q = 1{,}099$ and $1{,}330$). For any subset $M \subseteq I_q^{\mathrm{audit}}$ of $|M| \ge 3$ distinct primes, $P_M := \prod_{m \in M} m \ge ((2q)^{1/3})^3 = 2q > q$. Hence any fixed residue tuple $(s_m)_{m \in M}$ determines \emph{at most one} integer $p \in [1, q)$ satisfying $p \equiv s_m \pmod m$ for all $m \in M$.
+\end{lemma}
+
+\begin{heuristic}[Rayleigh Occupancy and Extreme-Value Scale for Conjecture~2.1]\label{heur:gumbel}
+For a balanced semiprime $N = pq$ ($\ln q = (\frac{1}{2}+o(1))\ln N$) and $M \subseteq I_q$ with $|M| \ge 3$, under a uniform-residue model over all $P_M$ tuples $(s_m)_{m\in M}$, the probability of a representative in $[1, q)$ is $(q-1)/P_M = O(q^{1-|M|/3})$ ($O(q^{-1/3})$ for $|M|=4$; uniform unit-tuple sampling instead gives $A(q, P_M)/\varphi(P_M)$, where $A(q, P_M) = \#\{1 \le n < q : \gcd(n, P_M) = 1\}$). Although joint independence across all $m \in I_q$ cannot hold once $|M| \ge 3$ by Lemma~\ref{lem:crt-cap}, modeling the ratios $r_m = pq^{-1}\bmod m$ ($m \nmid pq$, $L^2 < \min I_q$) via a Poisson/sieve approximation over $\{1,\dots,m-1\}$: each prime $m > L^2$ in $I_q$ covers at most one primitive direction $(a:b)$ with $1 \le a,b \le L$ (since $|a_1 b_2 - a_2 b_1| < L^2 < m$ makes $(a,b)\mapsto b a^{-1}\bmod m$ injective on primitive pairs) (probability $(m-1)^{-1} \sim m^{-1}$), while $\sum_{m \in I_q} 1/m \approx \frac{2\ln 2}{\ln q}$ across $\approx \frac{6}{\pi^2}L^2$ primitive directions, predicting $P(\text{no witness} \le L) \approx \exp\!\left(-\frac{12\ln 2}{\pi^2}\frac{L^2}{\ln q}\right) \approx \exp(-0.843 L^2/\ln q)$. Across $T$ independent candidates, this gives the characteristic extreme-value scale (CDF $\approx e^{-1}$) $L_{\max}(T) \approx \sqrt{\frac{\pi^2}{24\ln 2}\ln N\ln T} \approx 0.770\sqrt{\ln N\ln T}$; extrapolating over balanced semiprimes $T = \Theta(N/(\ln N)^2)$ (where $\ln T \sim \ln N$) yields $L \approx 0.770\ln N$: in particular, this model predicts that $c=1$ is critical and admits no fixed $c < 1$ asymptotically: with $A = 24\ln 2/\pi^2 \approx 1.6855$, the Gumbel fluctuation scale around $0.770\ln N$ is $O(1)$ (scale parameter $(2\sqrt{A})^{-1} \approx 0.385$), so under the independent model $L_{\max} < \ln N$ holds with probability $1 - O(N^{1-A}/(\ln N)^2) = 1 - O(N^{-0.686}/(\ln N)^2) \to 1$ without certifying a deterministic worst-case bound; Table~\ref{tab:klein-sail}'s $c(\ln) \le 0.714$ sits in the fixed-$T$, $\sqrt{\ln N}$ regime rather than supporting $c < 1$).
+\end{heuristic}
+
+In \texttt{Mulder\allowbreak Hittmeir\allowbreak Audit\allowbreak V2.java} (Audit~1C-1, oracle-aided), local CRT checks tested occupancy at $k \in \{1,2\}$, uniqueness at $k=3$ (leaving $10^4$--$10^5$ free primes in $I_q$), and a $0/400$ low-occupancy unit check at $k=4$ (expected hits $\ll 1$). In Audit~1C-2 (oracle-aided), an exact incremental bitset avoidance sieve over $16$ independent primes $q \times W = 250{,}000$ odd candidates per $q$ (asserting non-empty surviving snapshots and zero missed witnesses) screened $743{,}156$ prime candidates across 80b ($T=292{,}298$), 96b ($242{,}896$), and 112b ($207{,}962$), finding average window-maxima of $18.94, 20.19, 22.00$ and exact global window-worst witnesses of $21, 23, 25$; those global worsts sit within $3$--$5\%$ ($1.03\times, 1.04\times, 1.05\times$) of the pooled fixed-$T$ characteristic scale $0.770\sqrt{\ln N\ln T}$. Because $T \approx 2\times 10^5$ is nearly constant, Heuristic~\ref{heur:gumbel} predicts $c_{\mathrm{adv}}(\ln)$ declining toward $1/2$ (observed $0.758 \to 0.747 \to 0.740$); this calibrates the fixed-$T$ scale rather than testing the $T=\Theta(N/(\ln N)^2)$ regime.
+
+\paragraph{Fixed-Character Squarefree QR Cancellation and Per-Modulus Bounded-$\omega(d)$ Audit.}
+\begin{proposition}[Fixed-Character Squarefree QR Root-Branching Asymptotic]\label{prop:euler-cancel}
+Fix distinct odd primes $p \neq q$ ($N=pq$) and coprime positive integers $(a,b)$ with $\gcd(ab,N)=1$. For any odd squarefree $d$ with $\gcd(d, 2abN)=1$ and $\chi(p') := \left(\frac{4abN}{p'}\right) = 1$ for all $p' \mid d$, the congruence $x^2 \equiv 4abN \pmod d$ has exactly $2^{\omega(d)}$ solutions by CRT. Let $\mathcal{S}_{\mathrm{QR}}(Y)$ be the set of such $d$ in the dyadic block $[Y,2Y]$. As $Y \to \infty$ with $N,a,b$ fixed,
+\[
+\sum_{d\in\mathcal{S}_{\mathrm{QR}}(Y)} 2^{\omega(d)} \sim L(1,\chi)G(1)\cdot Y = \Theta_{N,a,b}(Y),
+\]
+whereas prime-only roots scale as $\Theta(Y/\ln Y)$. Moreover, for any fixed $k \ge 1$, the $k$-almost-prime subset $\{d\in\mathcal{S}_{\mathrm{QR}}(Y) : \omega(d)=k\}$ has weighted root count $\sum_{d\in\mathcal{S}_{\mathrm{QR}}(Y),\,\omega(d)=k} 2^k \sim \frac{Y}{\ln Y}\frac{(\ln\ln Y)^{k-1}}{(k-1)!}$, matching the full $k$-almost-prime count on $[Y,2Y]$.
+\end{proposition}
+
+\begin{proof}
+Since $p \neq q$ and $\gcd(ab,N)=1$, $v_p(4abN) = 1$, so $4abN$ is nonsquare and $\chi(\cdot) = \left(\frac{4abN}{\cdot}\right)$ is a nonprincipal real (possibly imprimitive) Kronecker character modulo $4abN$ (with $\chi(p') = 0$ whenever $p' \mid 2abN$), satisfying $L(1,\chi) = L(1,\chi^*)\prod_{p'\mid 4abN}(1-\chi^*(p')/p') > 0$ by Dirichlet's theorem for the underlying primitive character $\chi^*$. The Dirichlet series $F(s) = \prod_{p'\nmid 2abN,\,\chi(p')=1}(1+2(p')^{-s})$ factors as $\zeta(s)L(s,\chi)G(s)$, where $G(s)$ is an Euler product whose finite-set factors at $p' \mid 2abN$ are $(1-(p')^{-s})$ (since the local factor of $L(s,\chi)$ at $p' \mid 2abN$ is $1$) and whose generic factors are $(1+2(p')^{-s})(1-(p')^{-s})^2 = 1 - 3(p')^{-2s} + 2(p')^{-3s}$ (for $\chi(p')=1$) and $1 - (p')^{-2s}$ (for $\chi(p')=-1$). Thus $G(s)$ converges absolutely and is analytic on $\Re(s) > 1/2$, with zeros of its local factors restricted to $\Re(s) = 0$ and $\Re(s) = \ln 2/\ln p' \le \ln 2/\ln 3 \approx 0.6309$ (e.g.\ $3^{-s} = -1/2$ when $3 \nmid 2abN, \chi(3)=1$). In particular, $G(s) \neq 0$ on $\Re(s) = 1$ and $G(1) > 0$, so $F(s)$ has a simple pole at $s=1$ with residue $L(1,\chi)G(1) > 0$, yielding $\sum_{d\in\mathcal{S}_{\mathrm{QR}}(Y)} 2^{\omega(d)} \sim L(1,\chi)G(1)\cdot Y$ by the Wiener--Ikehara Tauberian theorem and dyadic differencing $S(2Y) - S(Y)$. For fixed $k \ge 1$, $F_z(s) = \prod_{p'\nmid 2abN,\,\chi(p')=1}(1+2z(p')^{-s}) = (\zeta(s)L(s,\chi))^z H(s,z)$ (principal branch near $z=0$, $H(s,z)$ analytic for $\Re(s) > 1/2$ and any fixed $|z| \le R$ with $H(s,0) \equiv 1$); applying the Selberg--Delange method uniformly in small $|z|$ (using the classical zero-free region of $\zeta(s)L(s,\chi)$ for fixed $\chi$, narrowed if necessary to exclude any fixed real Siegel zero $\beta_0 < 1$) to the summatory variable $X$ via $[z^k]\{X(\ln X)^{z-1} L(1,\chi)^z H(1,z)/\Gamma(z)\}$ and differencing over $[Y,2Y]$ gives leading coefficient $L(1,\chi)^0 H(1,0) = 1$ (exact cancellation of the $2^k$ branching weight against the density-$1/2$ prime restriction; note the per-$k$ asymptotics are non-uniform in $k$, with bulk mass at $k \approx \ln\ln Y$), yielding $\sim \frac{Y}{\ln Y}\frac{(\ln\ln Y)^{k-1}}{(k-1)!}$.
+\end{proof}
+
+\begin{remark}
+Proposition~\ref{prop:euler-cancel} is a fixed-character asymptotic; it neither establishes uniformity in the growing-conductor regime $Y \approx N^{1/6}$ nor applies directly when $Y \ll 4abN$ (the regime of Audit~2A, which calibrates the truncated local Euler density $\prod_{p'\le Y}$), nor bounds per-instance variance.
+\end{remark}
+
+In \texttt{Mulder\allowbreak Hittmeir\allowbreak Audit\allowbreak V2.java} (Audits~2A--2B, oracle-aided, superseding \texttt{Structured\allowbreak Fme\allowbreak Probe}'s single-modulus root-count table; note probable-prime checks \texttt{BigInteger.\allowbreak isProbable\allowbreak Prime(25)} [error $\le 2^{-25}$] and \texttt{isProbable\allowbreak Prime(30)} [$\le 2^{-30}$] occur at six oracle-aided call sites---five in \texttt{Mulder\allowbreak Hittmeir\allowbreak Audit\allowbreak V2} [Klein-sail witness prime check at certainty~30; Audit~1C-1 candidates (3~sites) and Audit~2B terminal factors $>62$ bits at certainty~25] and one in \texttt{Mulder\allowbreak Hittmeir\allowbreak Lab} [EXP~2 \texttt{factorRec} at certainty~25]---while Audit~1C-2 uses deterministic 64-bit Miller--Rabin (\texttt{isPrime64}) and zero blind factoring routines depend on probabilistic primality), averaging over 10 moduli with $(a,b)=(2,3)$ gave weighted root density per unit dyadic length (logged as \texttt{AllSF/L}) $= 0.2835$--$0.2900$ across $Y=10^3\to 10^6$ and $\lcm$-bit inflation of $1.24\times$--$1.27\times$. For divisor-class filter $K \in \{1\text{ (primes)},\, \omega \le 2,\, \text{All OddSF}\}$, letting $P_K$ denote the per-modulus multi-$(a,b)$ first-hit pair count and $\tilde{R}_K$ the representative $(a,b)=(1,1)$ root count on $I_q^{\mathrm{audit}}$, forming the within-modulus relative work cross-proxy $\frac{\mathbb{E}[P_K \tilde{R}_K]}{\mathbb{E}[P_1 \tilde{R}_1]}$ (values $> 1\times$ denote more work than primes-only; averaged across all $60/60$ moduli per bit-size across 64--112b, explicitly distinct from a same-pair joint expectation over $(N,a,b)$) yielded $1.17\times, 1.11\times, 0.97\times, 1.19\times$ ($\omega\le 2$) and $1.17\times, 1.12\times, 1.13\times, 1.22\times$ (All OddSF; decoupled ratio of arm means $\frac{\mathbb{E}[P_K]\mathbb{E}[\tilde{R}_K]}{\mathbb{E}[P_1]\mathbb{E}[\tilde{R}_1]}$: $1.15\times \to 1.27\times$) \emph{before} the $\lcm$ bit-length cost; multiplying by Audit~2A's $1.24$--$1.27\times$ $\lcm$-bit inflation (measured on Audit~2A's 10-modulus regime and applied here as a modeled penalty) pushes every row to $1.20$--$1.55\times$ relative work (no net gain across all tested rows).
+
+\section{Post-Hertner Divisor Covers, Bivariate Packing, and Clause~(ii) Smoothness}\label{sec:divisor}
+
+Umans and Wang~\cite{UmansWang2025} (\texttt{arXiv:2511.10851}, Def.~3.1, Conj.~5.1 [prefactored strengthening of Conj.~3.3], \& Thm.~5.5; published in ISAAC~2026 as Def.~5, Conjs.~7/18, \& Thm.~22) introduced the Strong Prefactored $(\alpha,\beta)$-Divisor Conjecture: for infinitely many $n$, generalized-arithmetic-progression sets $S,T$ (with $n^{o(1)}$ summands, $|S|,|T| \le n^\beta$, and $\max(S\cup T) \le \exp(n^\alpha)$) whose positive differences $s-t > 0$ satisfy (i)~every $1 \le i \le n$ divides some $s-t > 0$ and (ii)~each $s-t > 0$ is deterministically prefactored in $\tildeO(n^\alpha)$ time. By Theorem~5.5 of~\cite{UmansWang2025} (arXiv numbering), such covers imply deterministic $\tildeO(N^{\max(\alpha,\beta)/2+o(1)})$ factoring, giving $O(N^{1/6+o(1)})$ at $\alpha=\beta=1/3$. As Umans and Wang already note (\cite{UmansWang2025}, \S3 following Conj.~3.2, argued via the primorial $\prod_{p \le n} p$; equivalently reformulated via $\lcm(1,\dots,n) \mid \prod_{s-t>0}(s-t)$ here and in~\cite{Hertner2026}), any positive-difference cover forces $\alpha \ge 1 - 2\beta$ (equivalently $2\beta + \alpha \ge 1$) so $(1/3,1/3)$ sits on this capacity boundary with zero exponent slack; we operationalize this in Chebyshev form $|S||T|\ln H \ge \psi(n)$ ($\psi(n) \sim n$ by the Prime Number Theorem) via the ratio $\mathrm{Cheb} = (m^2\ln H)/\psi(n)$ controlled by $(C,c)$. He and Sahai~\cite{HeSahai2026} unconditionally refuted 1D arithmetic-progression covers (even with $n^{o(1)}$ relaxation), and Hertner~\cite{Hertner2026} (unrefereed Hexagon preprint, indexing total rank $r = \dim S + \dim T$) proposed a disproof of critical rank-2 covers.
+
+In \texttt{Divisor\allowbreak Cover\allowbreak Lab.java} and \texttt{Dickson\allowbreak Cyclo\allowbreak Probe.java} (parameterized by $(C, c)$ with set size $m = \lfloor C n^{1/3}\rfloor$, height bound $H = \lfloor \exp(c n^{1/3})\rfloor$, and Chebyshev ratio $(m^2\ln H)/\psi(n)$), we audited GAP families indexed by the rank $r \in \{1,2,3,4\}$ of the GAP containing the difference set $S - T$ (matching Hertner's rank convention on independent steps): \texttt{F1-R1} (two $m$-term APs with commensurate steps $m\cdot\mathrm{step}$ and $\mathrm{step}$ so $S-T$ collapses to a single rank-1 AP of $\le m^2$ terms, calibrating finite-$n$ coverage against He--Sahai's asymptotic refutation), \texttt{F2-R2} ($\dim S = 1, \dim T = 1$ with independent steps; Hertner's critical rank-2 case), \texttt{F3-R3} ($\dim S = 2, \dim T = 1$), and \texttt{F4-R4} ($\dim S = 2, \dim T = 2$; both open at $\alpha=\beta=1/3$), univariate cyclotomic $x^k - y^k$ (\texttt{F5}, reported under \texttt{Best Alg.} in Table~\ref{tab:divisor}), evolutionary unconstrained $S-T$ (\texttt{F6-EvoST}), monic Dickson $D_k(x, 1)$ (parameter $a=1$), disjoint interleaved $S, T$, and bivariate $v=2$ covers ($D_k(x_1,1)+D_k(x_2,1)$, $D_k(x_1,1)D_k(x_2,1)$, and $x_1^{2k}-x_1^k x_2^k + x_2^{2k}$) up to $n = 262{,}144$. Coverage metrics report \texttt{FullCov}---measured over the upper half $(\lfloor n/2\rfloor, n]$ in \texttt{DivisorCoverLab.java} (equivalent to $[1,n]$ at $100\%$, since every $1 \le i \le n$ has a multiple $2^k i \in (\lfloor n/2\rfloor, n]$, though not a general lower bound below $100\%$) and over all $1 \le i \le n$ in \texttt{DicksonCycloProbe.java}---alongside \texttt{UpPr} (fraction of upper primes $p \in (n/2, n]$ dividing some positive $s-t$), summarized in Table~\ref{tab:divisor}.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Selected divisor-cover results: \texttt{FullCov} (upper-half $(\lfloor n/2\rfloor, n]$ coverage fraction) and Chebyshev capacity ratio $\mathrm{Cheb} = (m^2\ln H)/\psi(n)$ in \texttt{Divisor\allowbreak Cover\allowbreak Lab.java} (\texttt{U0-GreedyA} is an unconstrained $|A|=m^2$ greedy baseline, not an $(S,T)$ cover, whose non-monotonicity reflects greedy selection; \texttt{Best Alg.} is non-monotone in $n$ as fitted degree $k$ varies) and numerical finite-grid steering-budget checks in \texttt{Dickson\allowbreak Cyclo\allowbreak Probe.java} (parameter $a=1$, up to $n=262{,}144$; rows labeled \texttt{(1.0 / 1.5)} give $(C,c)=(1.0,1.0)$ on the left and $(1.5,1.5)$ on the right).}
+\label{tab:divisor}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+\textbf{Scale ($n$, $C,c$)} & \textbf{Cheb.} & \textbf{\texttt{U0-GreedyA}} & \textbf{\texttt{F1-R1}} & \textbf{\texttt{F2-R2}} & \textbf{\texttt{F3-R3}} & \textbf{\texttt{F4-R4}} & \textbf{\texttt{F6-EvoST}} & \textbf{Best Alg.\ ($k$)} \\
+\midrule
+$n=1024$ (1.0, 1.0) & $0.98\times$ & 49.22\% & 44.53\% & 33.79\% & 24.41\% & 19.92\% & 34.96\% & 29.49\% ($x^2$) \\
+$n=4096$ (1.0, 1.0) & $1.00\times$ & 47.51\% & 34.23\% & 25.00\% & 21.48\% & 14.75\% & 30.27\% & 43.46\% ($x^2$) \\
+$n=16384$ (1.0, 1.0) & $0.97\times$ & 54.05\% & 21.12\% & 13.24\% & 6.40\% & 5.93\% & 11.76\% & 33.14\% ($x^4$) \\
+$n=16384$ (1.5, 1.5) & $3.35\times$ & 100.0\% & 37.56\% & 31.14\% & 16.86\% & 13.38\% & 27.27\% & 71.46\% ($x^4$) \\
+\midrule
+\multicolumn{9}{@{}l}{\textbf{$D_k(x,1)$+CRT Upper-Prime Gain vs.\ Numerical Finite-Grid Budget Reference (\texttt{Dickson\allowbreak Cyclo\allowbreak Probe.java}):}} \\
+$n=4096$ (1.0 / 1.5) & \multicolumn{8}{l}{$k=4$: $+0.39\%$ vs.\ $+6.58\%$ \texttt{[CAP-OK]} \quad$|$\quad $k=6$: $+0.78\%$ vs.\ $+9.88\%$ \texttt{[CAP-OK]}} \\
+$n=16384$ (1.0 / 1.5) & \multicolumn{8}{l}{$k=6$: $+0.00\%$ vs.\ $+2.69\%$ \texttt{[CAP-OK]} \quad$|$\quad $k=8$: $+2.75\%$ vs.\ $+4.61\%$ \texttt{[CAP-OK]}} \\
+$n=65536$ (1.0 / 1.5) & \multicolumn{8}{l}{$k=8$: $+0.20\%$ vs.\ $+1.28\%$ \texttt{[CAP-OK]} \quad$|$\quad $k=12$: $+0.30\%$ vs.\ $+1.92\%$ \texttt{[CAP-OK]}} \\
+$n=262144$ (1.0 / 1.5) & \multicolumn{8}{l}{$k=12$: $-0.16\%$ vs.\ $+0.54\%$ \texttt{[CAP-OK]} \quad$|$\quad $k=18$: $+0.18\%$ vs.\ $+0.81\%$ \texttt{[CAP-OK]}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Four family-specific findings emerge: (i)~at the critical $C=c=1.0$ capacity ($0.97$--$1.00\times$), linear GAP \texttt{FullCov} degrades monotonically with total rank (\texttt{F1 > F2 > F3 > F4}; note realized $|S|\times|T|$ at $n=16{,}384$ is $25\times 25$ for \texttt{F1}/\texttt{F2}, $24\times 25$ for \texttt{F3}, and $24\times 24$ for \texttt{F4}, a $7.8\%$ size difference next to a $3.6\times$ coverage drop); (ii)~under our explicit per-base CRT modulus-product constraint on $2m$ symbolic bases bounded by $H^{1/k}$ (total budget $2m\ln(H^{1/k})$), all 8 rows of \texttt{DicksonCycloProbe} sat well below the numerical finite-grid steering-budget reference $\frac{2m\ln(H^{1/k})}{\ln(n/2)(\pi(n)-\pi(n/2))}$ (\texttt{[CAP-OK]}, never binding: realized gains reached at most $60\%$ of the reference, and one row was negative); (iii)~neither disjoint interleaving ($0.97\times$ at 65k, $0.86\times$ at 262k) nor the tested bivariate $v=2$ grids ($0.84\%, 0.65\%, 0.73\%$ vs.\ $2.14\%$ for 1D $D_{12}$ at 262k) escaped the upper-prime squeeze, compared against the asymptotic Mertens random-cover expected-hit approximation $m^2(\ln 2/\ln n)/(\pi(n)-\pi(n/2)) \approx 2.12\%$ at $n = 262{,}144$ (exact uniform-residue expected-hit upper bound $2.17\%$, exact independent-hit Poisson expectation $2.15\%$), 1D $D_{12}$ ($2.14\%$) sits within $3\%$ of the random baseline while bivariate $v=2$ grids ($0.65$--$0.84\%$) fall $2.5$--$3.3\times$ below it; and (iv)~as a smoothness proxy for Clause~(ii), \textbf{exhaustive factorization of all $m^2$ realized nontrivial ($|s-t| > 1$) differences} up to $n = 65{,}536$ (all $1{,}600$ pairs at $65{,}536$) showed smoothness collapsing on the tested non-symbolic covers (\texttt{Random S-T}: $1.00\%$ $n$-smooth, $0.00\%$ $\sqrt{n}$-smooth, median $\log_2 P^+(s-t) = 0.592\log_2 H$, close to the Golomb--Dickman null \emph{median} $e^{-1/2} \approx 0.6065$, vs.\ mean $\lambda \approx 0.6243$; \texttt{2D Sum}: $5.75\%$ $n$-smooth, $0.00\%$ $\sqrt{n}$-smooth, median $0.515\log_2 H$), whereas symbolic 1D covers ($x^8 - y^8$, $D_8(x,1)$) retained $53.38\%$ and $48.56\%$ $n$-smoothness ($5.31\%$ and $2.25\%$ $\sqrt{n}$-smooth; medians $0.266, 0.279$).
+
+\section{Flat-Cut 2-Adic BTN Contraction, Non-Linear GNFS, and Monic Bilinear Splittings}\label{sec:btn-gnfs}
+
+\paragraph{Flat-Cut 2-Adic Cauchy--Hermite BTN Contraction (\texttt{cauchy-hermite-factor/}).}
+Motivated by the 2026 Boolean tensor network (BTN) wave built on OpenAI's October~2026 Boolean tensor contraction construction (Appendix~D of OpenAI's unrefereed ETH preprint~\cite{OpenAIETH2026}, termed a Cauchy--Hermite contraction in downstream preprints~\cite{DLP2026BTN,Saroha2026,ShuniaHexagon2026}, alongside Dias and Lima's~\cite{DiasLima2026} extraction of Appendix~D's constants showing bounded-density crossover only above $\log_2(n+m) > 1.03\times 10^9$ and contemporaneous Hexagon work by Bulgaru~\cite{Bulgaru2026} on 2-adic Hermite tapers and Cauchy--Schur Smith forms)---including conditional subexponential DLP preprints~\cite{DLP2026BTN,Akshima2026} (noting Saroha~\cite{Saroha2026} unconditionally exposed an astronomical crossover threshold in~\cite{DLP2026BTN} alongside a proposed parameter fix and elliptic-curve extension) and Shunia's Hexagon preprint~\cite{ShuniaHexagon2026} sharpening Rudich--Rousseau~\cite{RudichRousseau2026} to claimed $2^{O(n/\sqrt{\log n})}$ time and polynomial space by combining OpenAI's contraction theorem with~\cite{Akshima2026}'s linear-size multiplication encoding (cf.\ Bryant's OBDD/VLSI bounds~\cite{Bryant1991}, and distinct from Tesoro et al.'s tensor-network Schnorr CVP sieving~\cite{Tesoro2026})---we implemented exact 2-adic Cauchy--Schur Smith Normal Form and tapered Hermite interpolation on \emph{flat} Schoolbook and RNS-CRT operand-separating multiplication cuts of operand bit-width $a$ and crossing cut width $M$ (excluding \texttt{CauchyHermiteCore}'s standalone planted-vector unit test). Local Hermite tapering dropped required bit-width on $a=4$ from $65\text{b}$ to $15\text{b}$ only by halving constant-term (shell-0) 2-adic rank ($8/8 \to 4/8$; on $a=3$, $15\text{b}$ retains full $4/4$ rank), while across 18 audited cut/size rows in the rank-1 crossing tensor sector $W_1^{\otimes M}$, exact 2-adic multiplication-cut rank (\texttt{MUL}) satisfied \texttt{MUL >= RAND} against support-matched random cuts (\texttt{RAND}) on 16/18 rows (the remaining 2 sitting inside their sampled random-cut ranges: $27 \in [26,28]$ and $5 \in [5,6]$). This finite empirical comparison constrains flat operand-separating cuts and does \emph{not} close the hierarchical, terminal-preserving partial-contraction route targeted by~\cite{DLP2026BTN,ShuniaHexagon2026}.
+
+\paragraph{Non-Linear Prest--Zimmermann $(3,3)$ vs.\ Linear Kleinjung $(4,1)$ (\texttt{gnfs-poly-evolve/}).}
+Within our tested candidate-generation and numerical scoring pipeline (\texttt{LogPoly} skewed $L_2$-norm verified to $\mathrm{relErr}=4.90\times 10^{-8}$ in \texttt{GnfsPolyScorer}, Cantor--Zassenhaus line sieving with explicit $p^2$/small-$p^e$ prime-power lifting recording \textbf{\texttt{0} misses} across $2.99\times 10^6$ visited pairs on selected lines under the shared factor-base checker, and exact 3D skewed LLL with verified convergence, weighted Gram determinant, and Lov\'asz postconditions):
+\begin{itemize}[nosep]
+\item At 128~bits (small-sample $n=3$ moduli, $B=50{,}000$, $A=1.2\times 10^6$; 30 trials for \texttt{Mont(2,2)}/\texttt{Klei(4,1)}~\cite{Kleinjung2006} vs.\ 36 trials/top-8 $\alpha$ for \texttt{PrZi(3,3)}~\cite{PrestZimmermann2012}), empirical joint smooth-pair averages were $1{,}524.7$ (\texttt{Mont}), $2{,}977.3$ (\texttt{Klei}), and $707.7$ (\texttt{PrZi}) ($4.21\times$ smooth-pair ratio; small sample, low bit-scale, and asymmetric selection preclude general inference).
+\item Under explicitly unmatched search budgets (\texttt{Baselines}: Kleinjung $\approx 10.8$\,s/modulus vs.\ \texttt{PolyEvolver}: Prest--Zimmermann evolved for 24 MAP-Elites generations on 8 training 256-bit moduli and evaluated on $n=5$ disjoint held-out moduli per size; equal-wall-clock and $> 512$b comparisons remain outside scope), no advantage was observed for $(3,3)$ within the tested budgets: numerical Murphy~$E$~\cite{Murphy1999} averages were $1.615\times 10^{-6}$ (\texttt{Klei}) vs.\ $1.536\times 10^{-7}$ (\texttt{PrZi}) ($10.5\times$ ratio) at 256~bits and $1.542\times 10^{-11}$ (\texttt{Klei}) vs.\ $3.389\times 10^{-13}$ (\texttt{PrZi}) ($45.5\times$ ratio) at 512~bits.
+\end{itemize}
+
+\paragraph{Carry-Bounded Monic Bilinear Base-$b$ Splittings (\texttt{approx-frobenius-lab/}).}
+Testing Barbulescu--Gaudry--Joux--Thom\'e (BGJT)~\cite{BGJT2014}-inspired splittings across 10 balanced 128-bit semiprimes with \emph{monic} degree-5 $F(b)=N$ ($b\approx 2^{25.6}$) and \emph{monic} $A, B$ ($\deg A=3, \deg B=2, \deg Q=1$, with exact coefficientwise $A(x)B(x)-F(x)=Q(x)$ and $|\Res(Q,F)|=|\Res(A,F)|\cdot|\Res(B,F)|$ certified), linear special-$q$ LLL (\texttt{L1}: mean $\log_{10} P_{\mathrm{smooth}} = -2.013, -1.672, -1.509$ at 16--24b special-$q$ size $r$; note \texttt{L2}/\texttt{L3} select identical rows on our 4-point skew grid) outperformed both rational pre-splitting \texttt{B1} and monic algebraic splitting \texttt{B2}, where generic base-$b$ carries produced a $77.9$--$82.9$-bit largest-prime-factor (\texttt{MaxFactor}) floor on this degree-$(3,2)$ parameterization. Even if recent claims of $n^{o(\log n)}$ small-characteristic finite-field DLP~\cite{CogenticRepo2026} are verified, integer carries over $\ZZ$ remain a central empirical obstacle in transferring small-characteristic descent to characteristic~$0$.
+
+\section{Multiplicative Groups, Class Groups \texorpdfstring{$\Cl(-kN)$}{Cl(-kN)}, Genus-1 Nets, and Quadratic-Image Sieving}\label{sec:groups-ec}
+
+\paragraph{Soft-Homomorphisms and Oracle-Aided Regev Dual Lattices (\texttt{regev-soft-hom-lab/}).}
+In an exploratory single-modulus diagnostic on a 62-bit balanced semiprime ($T=65{,}536$, calibrated on a non-QR Jacobi control with $\mathrm{MI}=1.000000$ bits), 30 QR-base residue tests (6 observables $\times$ 5 moduli $m\in\{2,3,5,7,8\}$) yielded $|z|\le 1.87$ with plug-in MI values near the leading finite-sample null bias $\frac{(K-1)(m-1)}{2T\ln 2}$; direct Howgrave-Graham--Joux (HGJ)~\cite{HGJ2010} representation pairs (5~pair-correlation tests) yielded $|z|\le 2.06$. In an \textbf{oracle-aided} lattice-geometry audit (constructing the $d=4$ Regev~\cite{Regev2023} relation lattice from known $p, q$ via BSGS discrete logs, not blind factoring) across 60 semiprimes ($20$ each at $28, 32, 36$b), short lattice vectors split $59/60$ moduli with $\|z^*\|_2$ growing $69.08 \to 146.17 \to 273.19$, while the three classical estimators (LogPhase, 4D-DFT Cos, 4D-DFT Jac), pooled across all $n=60$ moduli, stayed within sampling noise of the uniform-phase mean fractional distance $0.2500$ (for estimated phase vector $w$, $\operatorname{dist}(\langle w, z^*\rangle, \ZZ) \in [0, 0.5]$, with $\mathrm{SE} = (0.5/\sqrt{12})/\sqrt{60} = 0.0186$: observed $0.2177, 0.2459, 0.2292$; $z = -1.73, -0.22, -1.12$, all $|z| < 2$).
+
+\paragraph{Imaginary Quadratic Class Groups $\Cl(-kN)$ (\texttt{class-group-lab/}).}
+In \texttt{Class\allowbreak Group\allowbreak Barrier\allowbreak Audit.java}, exact Gauss composition and Euler-product-guided BSGS (using a heterogeneous work proxy adding Euler prime count to BSGS operations with a $1.5\cdot\mathrm{bitlen}$ \texttt{pow} cost proxy, validated on 9 small discriminants; reference class numbers for 40-bit moduli are Euler-guided subgroup orders rather than independently certified $h(\Delta)$) showed: (i)~in an oracle-aided sweep on 40-bit moduli (against Euler-guided subgroup-order references), the ratio of observed RMS relative error of Shanks'~\cite{Shanks1971} truncated Euler estimate $h^*(X)$ to the theoretical scale $1/\sqrt{X\ln X}$ ($\approx 0.485\%$ at $X=5{,}000$) was \texttt{0.837, 0.989, 1.000, 0.971, 0.968} at $X = 50, 150, 500, 1500, 5000$ (within \textbf{$3.2\%$ relative at $X=5{,}000$}, from $16.3\%$ at $X=50$); (ii)~blind 2-torsion factoring of $140/140$ semiprimes (32--56b) gave an \textbf{OLS slope of \texttt{0.1705}} when regressing $\log_2(\text{avg work proxy})$ on nominal bit-length across the seven size points (mean-of-steps slope $0.1718$ from unrounded $\log_2$ values, vs.\ $0.1719$ from the rounded local step slopes $0.155, 0.135, 0.2495, 0.0825, 0.2078, 0.2015$, reflecting finite-size variation below Shanks' asymptotic $N^{1/5}$ exponent $0.20$); and (iii)~oracle-aided cross-multiplier residual correlation sat near zero ($\bar{r}=-0.0626$, $\max|r|=0.5475$ across 36 pairs) with an approximate $\sqrt{M}$ interleaved penalty ($1.00\times, 1.43\times, 1.80\times, 2.77\times$ for $M=1,2,4,8$). Proposition~\ref{prop:genus} classifies the genus-only multiplier surrogate.
+
+\begin{proposition}[Classification of the Genus-Only Multiplier Surrogate $R(k)$]\label{prop:genus}
+Let $N=pq$ ($p\neq q$ odd primes), and call an integer $k \ge 1$ \emph{admissible} if $k$ is squarefree with $\gcd(k,N)=1$. Set $\Delta_k = -kN$ if $kN \equiv 3\pmod 4$ and $-4kN$ otherwise, so $\Delta_k$ is fundamental with genus 2-torsion order $G_k = |\Cl(\Delta_k)[2]| = 2^{\omega(\Delta_k)-1}$. Define the idealized genus-only coset-BSGS proxy $W(k) = |\Delta_k|^{1/4}/\sqrt{G_k}$ (omitting $L(1,\chi_{\Delta_k})^{1/2}$ and assuming negligible coset-reduction overhead in $\Cl(\Delta_k)^2$). Then the set of admissible $k > 1$ satisfying $R(k) = W(k)/W(1) < 1$ is precisely $\{3, 15\} \cap \{k : \gcd(k, N) = 1\}$ (in particular, both values are admissible whenever $\gcd(15, N) = 1$, with $R(3) \approx 0.9306$ and $R(15) \approx 0.9840$).
+\end{proposition}
+
+\begin{proof}
+For odd $k$, switching between $kN \equiv 3$ and $1\pmod 4$ multiplies $|\Delta_k|$ by $4$ and $G_k$ by $2$, leaving $W(k)$ invariant ($4^{1/4}/\sqrt{2}=1$). Each odd prime $p'\mid k$ multiplies $W(k)$ by $\alpha(p') := (p')^{1/4}/\sqrt{2}$, which satisfies $\alpha(p') < 1$ iff $p'=3$ ($\alpha(3) \approx 0.9306$, while $\alpha(5) \approx 1.0574$ and $\alpha(p') \ge \alpha(7) \approx 1.1502$ for $p' \ge 7$). For any even squarefree $k$, $kN \equiv 2\pmod 4$ yields $\Delta_k = -4kN$, contributing a net factor $2^{1/4}$ relative to both baseline parity branches of $N\bmod 4$, so any admissible even $k$ satisfies $R(k) \ge 2^{1/4}\alpha(3) \approx 1.1067 > 1$ when $3 \nmid N$ (attained at $k=6$) and $R(k) \ge 2^{1/4} \approx 1.1892 > 1$ when $3 \mid N$ (attained at $k=2$). Any admissible solution $k > 1$ is therefore odd and divisible by $3$ with $\prod_{p'\mid(k/3)}\alpha(p') < \alpha(3)^{-1} \approx 1.0746$. Since $\alpha(5) \approx 1.0574 < 1.0746 < \alpha(5)^2 \approx 1.1180 < \alpha(7)$, no prime $p' \ge 7$ and no product of two or more primes $\ge 5$ can divide $k/3$, leaving precisely admissible $k \in \{3, 15\}$.
+\end{proof}
+
+At $n=25$, the empirical multiplier sweep is underpowered to resolve $7\%$ or $1.6\%$ genus effects: $k \in \{2, 5, 6, 7, 30\}$ ($0.9433, 0.9490, 0.9039, 0.9890, 0.9905$) also fell below $1.0$ alongside $k=3$ ($0.6310$) and $k=15$ ($0.8292$), showing the idealized genus-only surrogate does not predict empirical ordering when the omitted $L(1,\chi_{\Delta_k})^{1/2}$ factor varies.
+
+\paragraph{Genus-1 Elliptic Nets (\texttt{Genus1\allowbreak Elliptic\allowbreak Net\allowbreak Probe.java}).}
+\begin{enumerate}[nosep]
+\item \textbf{Numerical Shifted Hasse--Weil Check (Oracle-Aided):} Following St\u{a}nic\u{a}, Mulder, and Hittmeir~\cite{StanicaMulderHittmeir2026}, for odd primes $\ell$ with good reduction ($A, B \not\equiv 0$ and $A \not\equiv B \pmod \ell$, where $A=4aN, B=4bN$ and $\chi_\ell(\cdot) = (\frac{\cdot}{\ell})$ is the Legendre symbol on $\FF_\ell$), $K(A,B) = \sum_{z\in\FF_\ell}\chi_\ell((z^2-A)(z^2-B)) = -1 - t_E$ satisfies $|K(A,B)+1| \le 2\sqrt{\ell}$ (since $y^2=(z^2-A)(z^2-B)$ has square leading coefficient and two rational points at infinity, $\#E = \ell+K+2 = \ell+1-t_E$). Across $10$ moduli $\times$ all $364$ primes $7 \le \ell \le 2{,}500$ (all $364$ had good reduction for every modulus; $3{,}640$ checks), $\max |K(A,B)+1|/(2\sqrt{\ell}) = \mathbf{0.9891} \le 1$ (whereas the unshifted ratio $|K|/(2\sqrt{\ell})$ reached $1.0088 > 1$, confirming the $-1$ shift).
+\item \textbf{Matched-Curve Stange Ladders \& Strictly Attributed Rank-2 Nets:} On identical isomorphic curves (measuring field multiplications in the inner ladder loop after one setup inversion), Stange's~\cite{Stange2007} rank-1 ladder required $40.0$ vs.\ $11.0$ mults/bit ($3.64\times$) against Montgomery's $x$-only ladder. Separating curve-setup and seed-coordinate GCDs ($\gcd(\Delta x, N)$, $\gcd(\Delta_E, N)$, $\gcd(2y_i, N)$) from net splits in Probe~2B (blind, $30/30/20$ instances at $24/28/32$b, nominal box cap $B_{\max} = \max(48, \lceil 2.5\cdot 2^{(b-0.5)/4}\rceil)$) confirmed \textbf{\texttt{80/80} observed rank-2 net table splits (pooling rank-1 axes and mixed entries) with \texttt{0} setup-GCD hits}, all well inside $B_{\max}$ (with $B^*$ the observed split box radius normalized by nominal $2^{(b-0.5)/4}$: $\mathrm{NetAvg}\,B^*/2^{(b-0.5)/4} \in [0.343, 0.467]$, max $B^* = 48, 77, 184$ vs.\ $B_{\max} = 147, 294, 587$; if $B^* \sim N^{1/4}$, full 2D table materialization scales as $\Theta((B^*)^2) \sim N^{1/2}$). Rank-1 elliptic divisibility sequence (EDS) residue diagnostics ($T = 16{,}384$, three observables---\texttt{Jacobi(W(n),N)} [$K=2$], \texttt{LSB(W(n))} [$K=2$], and \texttt{Top-3-bit W(n)} [$K=8$]---across $m \in \{2,3,5,7\}$, 12 tests total) yielded largest standardized $\chi^2$ score $z = (\chi^2-\mathrm{df})/\sqrt{2\,\mathrm{df}} = +3.22$ on \texttt{LSB(W(n))} at $m=3$ ($\mathrm{df}=2$, $\chi^2 = 8.44$), whose exact $\chi^2_2 = \operatorname{Exp}(1/2)$ upper-tail probability is $p = e^{-8.44/2} = 0.0147$ (Bonferroni-adjusted $p_{\mathrm{adj}} = 0.176$ across 12 tests, consistent with the null; one-sided normal quantiles understate this right-skewed $\chi^2_2$ tail by $22.9\times$); companion $\max_m \mathrm{MI}$ values vs.\ the $m=7$ plug-in null bias were $0.000419$ vs.\ $0.000264$ (\texttt{Jacobi}), $0.000372$ vs.\ $0.000264$ (\texttt{LSB}), and $0.001762$ vs.\ $0.001849$ bits (\texttt{Top-3-bit}). Generic normalized trace means $|a_p|/2^{(b-0.5)/4}$ ($a_p = p + 1 - \#E(\FF_p)$, $n=25$ trials/size across 32--48b, where $2^{(b-0.5)/4} \approx \sqrt{p}$) ranged over $[0.841, 1.016]$ (within $-0.07$ to $+1.58$ semicircle $\mathrm{SE} = 0.1057$ of the Sato--Tate mean $8/(3\pi) \approx 0.8488$).
+\end{enumerate}
+
+\paragraph{St\u{a}nic\u{a}'s QI Sieve, Multi-Target/$p^r q$ Sieves, and Composed GFHP+QI.}
+Auditing St\u{a}nic\u{a}~\cite{Stanica2026} and St\u{a}nic\u{a}--Mulder--Hittmeir~\cite{StanicaMulderHittmeir2026} in \texttt{Quadratic\allowbreak Image\allowbreak Sieve\allowbreak Audit.java} yielded five results (reporting binary-ladder modeled \texttt{ModMul} counts for exponentiations alongside exact baby-step/product multiplications; for odd primes $\ell \nmid N$ and $a_j \not\equiv 0 \pmod\ell$, define the hyperbolic image $H_{a_j}(N;\ell) := \{a_j x + N x^{-1} \bmod\ell : x \in \FF_\ell^*\}$):
+\begin{enumerate}[nosep]
+\item \emph{Local Forbidden-Set Disjointness:} Over all $78{,}770$ quadratics with leading coefficient $a_Q \not\equiv 0 \pmod \ell$ ($5 \le \ell \le 31$) and $100{,}000$ random quadratics ($\ell \le 10{,}000$), zero St\u{a}nic\u{a}-shifted images hit $F_\ell = \{x \in \FF_\ell : \chi_\ell(x)=-1,\, \chi_\ell(x-1)=+1\}$. With exact forbidden-set size $|F_\ell| = (\ell - \chi_\ell(-1))/4$ giving closed-form survivor product $R(S) = \prod_{\ell \in S}(1 - (\ell - \chi_\ell(-1))/(4\ell))$, empirical survivor density $0.09968$ on $S_8 = \{17,\dots,43\}$ matched $R_8 = 0.09982$.
+\item \emph{128b \& 256b Index Identity and Modulus-Budget Crossover (Oracle-Aided):} Across $500/500$ moduli, all index and congruence identities certified. Using consecutive primes starting at $17$ ($S_3 = \{17,19,23\}$ with $R_3 = 0.4165$, $S_5 = \{17,\dots,31\}$ with $R_5 = 0.2344$, $S_8 = \{17,\dots,43\}$ with $R_8 = 0.0998$), the net baby-step ratio $\operatorname{median}(k_{\mathrm{shifted}} R(S)/\max(1, k_{\mathrm{raw}}))$ (with per-row $\operatorname{Med}\log_2 k_{\mathrm{raw}} = 22.7, 22.8, 2.3\text{ b}$ at 128b $|S|=3,5,8$ and $47.8, 47.9\text{ b}$ at 256b $|S|=5,8$) matched $R(S)$ whenever $M_{\mathrm{sieve}} \le N^{0.20}$ and $M_{\mathrm{sieve}}/2 \ll k_{\mathrm{raw}}$ ($0.417\times$ at 128b $|S|=3$; $0.234\times, 0.100\times$ at 256b $|S|=5,8$, with the intermediate 128b $|S|=5$ crossover row at $0.257\times$ vs.\ $0.2344\times$). At 128b $|S|=8$, however, $M_{\mathrm{sieve}}(S_8) \approx 4.36\times 10^{11}$ overshoots the Coppersmith modulus budget $N^{0.20} \approx 5.09\times 10^7$ by $\approx 8{,}560\times$, forcing $m = M_{\mathrm{sieve}}$ and $L_0 = 1$ and collapsing $\operatorname{Med}\log_2 k_{\mathrm{raw}}$ to $2.3\text{ b}$ while the CRT shift ($\log_2(M_{\mathrm{sieve}}/2) = 37.7\text{ b}$) inflates $k_{\mathrm{shifted}}$, exploding the net ratio to $1.42\times 10^9$-fold even after scaling by $R_8 = 0.0998$ (a feasibility ceiling on $|S|$ at 128b; note this median of per-instance ratios differs by $3.2\times$ from the ratio of marginal medians $2^{37.7-2.3}\times 0.0998 \approx 4.53\times 10^9$).
+\item \emph{Blind Factoring with Modeled \texttt{ModMul} Accounting (EXP~3):} Across 36--48b (fixed public $(m, L_0)$ per bit-size shared across both arms, $S=\{5,7\}$, resampling any instance with $\gcd(N,m)\ne 1$, cached fallback power tables, alternating execution order to mitigate JIT effects, asserting zero \texttt{BASE-GCD} hits), blind factoring solved $80/80$ moduli and cut baby tables to $0.636\times$--$0.746\times$ (vs.\ ideal $R(\{5,7\}) = \frac{4}{5}\cdot\frac{5}{7} = 4/7 \approx 0.5714$), while binary-ladder modeled \texttt{ModMul} ratios were \textbf{\texttt{0.855x} (36b), \texttt{0.730x} (40b), \texttt{1.031x} (44b), and \texttt{1.077x} (48b)}---showing that degenerate-$\ell$ fallbacks and translation overhead already erase net modeled \texttt{ModMul} savings at 44--48b.
+\item \emph{Multi-Target Unions and $N=p^r q$ Power Sieves (EXP~4A--4B, Oracle-Aided):} On a single 64-bit balanced modulus $N$ ($n=1$) across all $363$ odd primes $11 \le \ell \le 2{,}500$ ($\ell \nmid N$, pairwise-distinct ordered targets $(a_1,a_2,a_3,a_4)=(1,2,3,5)$), $k$-target union densities ($k=1\dots 4$) had empirical means $0.5002, 0.7523, 0.8756, 0.9383$ (vs.\ $1-2^{-k} = 0.5, 0.75, 0.875, 0.9375$) and satisfied the St\u{a}nic\u{a}--Mulder--Hittmeir~\cite{StanicaMulderHittmeir2026} Weil-sum deviation bound $\big||\bigcup_{j=1}^k H_{a_j}(N;\ell)| - \ell(1-2^{-k})\big| \le (k-1+2^{-k})\sqrt{\ell}+k$ with $\max|\mathrm{Err}|/\mathrm{Bound} = 0.1881, 0.3988, 0.2667, 0.2171$ (note at $k=1$, $|H_a(N;\ell)| = \frac{1}{2}(\ell+\chi_\ell(4aN))$ holds identically for $\ell \nmid 2aN$, making the $k=1$ ratio $0.5/(0.5\sqrt{11}+1)=0.1881$ an algebraic harness check; at $k=2$ with targets $\{1,2\}$, the naive $3\ell/4+1$ ceiling failed on $98/363$ primes; and at $k=4$, the upward Weil bound exceeds $\ell/16$ for all $\ell \le 2{,}527$, so $\ell \le 2{,}500$ tests only the downward direction). For $N=p^r q$ ($r=2,3,4$, taking $M_r$ as the product of the $1{,}227, 611, 609$ eligible primes $\ell \le 10^4$ [odd primes $5 \le \ell \le 10^4$ for $r=2$; $\ell \equiv 1\pmod 3$ for $r=3$; $\ell \equiv 1\pmod 4$ for $r=4$], $\log_2 M_r = 14{,}274.3, 7{,}123.6, 7{,}095.1$ bits), the 1-to-1 vs.\ 2-to-1 image-size dichotomy certified with zero errors, with observed cumulative shifts ($0.1282, 0.1648, 0.1971$) sitting $13.5$--$16.2\%$ above the asymptotic $(\ln r + (\ln 2)/r)/\ln(\varphi(r)\ln M_r)$ curve ($0.1130, 0.1446, 0.1696$).
+\item \emph{Composing St\u{a}nic\u{a}'s QI Sieve with Centered GFHP Rank-3 (EXP~5A--5B):} Because centered GFHP uses a smooth modulus $m$ with $\ell \mid m$ and $\gcd(j, \ell) = 1$, $p = m\tilde{x}_0 + J \equiv j \pmod\ell$ is constant mod $\ell$. Writing the rank-3 second-vector polynomial as $g(\tilde{x}) = a_Q \tilde{x}^2 + b_Q \tilde{x} + c_Q$ with $g(\tilde{x}_0) = p\cdot i^*$, reducing modulo $\ell$ yields the exact congruence $i^* \equiv (a_Q j^{-1})\tilde{x}_0^2 + (b_Q j^{-1})\tilde{x}_0 + (c_Q j^{-1}) \pmod\ell$ (which is a nondegenerate quadratic image whenever $a_Q \not\equiv 0 \pmod\ell$). In blind EXP~5A ($40/40$ solved each at 40, 44, 48b; fixed public $m$ per size, $S=\{5,7\}$; zero \texttt{BASE-GCD} hits), separating \texttt{ROOT} exits (zero counted BSGS work; $3/4, 0/0, 10/11$ for unfiltered/sieved) and pairing strictly on the intersection of instances solved by BSGS in both arms ($36/40, 40/40, 29/40$, without assuming nestedness and charging \texttt{splitFromMultipleOfOrder} costs to the binary-ladder \texttt{ModMul} counter) gave paired baby ratios of \texttt{0.848x, 0.744x, 1.140x} and modeled \texttt{ModMul} ratios of \textbf{\texttt{1.175x}, \texttt{1.011x}, and \texttt{1.231x}}. In oracle-aided 48--80b scaling (EXP~5B, $40$ moduli/row across 7 rows, work modeled from 40 sampled residues per modulus), \textbf{\texttt{0/40} true $j^*$ were pruned} on all 7 rows ($280/280$), while $S=\{5,7\}$ yielded modeled naive \texttt{ModMul} ratios of \texttt{1.026x} (48b), \texttt{0.890x} (64b), and \texttt{0.854x} (80b) (\texttt{1.020x, 0.999x, 1.000x} in FME-proxy), and adding primes ($|S|=3,4,5$) caused the $\pm M_{\mathrm{sieve}}/2$ shift to inflate \texttt{Baby Rat} to \texttt{5.81x} (64b) and \texttt{19.22x} (80b) (\texttt{NaiveMul Rat} up to \texttt{14.52x})---confirming a finite-scale negative where sieve overhead absorbs the sub-polynomial gain.
+\end{enumerate}
+
+\section{Open Interfaces, Future Work, Unrefereed 2026 Claims, and Reproducibility}\label{sec:open-repro}
+
+\paragraph{Open Interfaces.}
+Four algorithmic interfaces remain open outside our finite-scale findings: (1)~proving worst-case uniformity (or resolving the heuristic $c \to 1$ threshold) for Mulder--Hittmeir Conjecture~2.1; (2)~higher-degree multivariate or norm-form prefactored divisor covers (connecting cyclotomic/toric group-based constructions to~\cite{BachShallit1989}); (3)~carry-aligned terminal-preserving hierarchical BTN contractions; and (4)~oracle-conditional reductions such as hyperelliptic Jacobians over $\ZZ/N\ZZ$~\cite{DryloPomykala2019,DryloPomykala2025,MorainRenaultSmith2018}, Carmichael-number $\lambda$/$\phi$-oracle factoring~\cite{GuptaSikarovVolkovich2026}, and Shunia's abundance-decision reduction~\cite{Shunia2026}. By contrast, Bostan--Gaudry--Schost multipoint evaluation~\cite{BGS2007,CostaHarvey2014,Hiary2014} is already used inside the $N^{1/5}$ algorithms and connects conditionally to Lipton's straight-line-complexity / $\tau$-conjecture~\cite{Lipton1994}, while generic genus-2 hyperelliptic curve method (HECM) smoothness heuristics scale as $\exp(2\sqrt{\ln p\ln\ln p})$ vs.\ $\exp(\sqrt{2\ln p\ln\ln p})$ for $g=1$~\cite{LenstraPilaPomerance1993,Cosset2010}.
+
+\paragraph{Future Work.}
+Keeping this note anchored to the ten audited constructions and their complementary verification experiments, three concrete follow-on studies are planned as separate work:
+\begin{enumerate}[nosep]
+\item \emph{Rational Base Descent (RBD) Replication:} Implementing Sam Blake's exact floor-recurrence descent~\cite{Blake2026RBD} and Howgrave--Graham lattice-augmented detector~\cite{Blake2026LRBD} on structured $N=PM$ ($P \approx c(a/b)^n$) to map the $O(N^{\beta(1-\beta)})$ comb geometry and $N^{1/4}$ saturation at $\beta=1/2$.
+\item \emph{Genus-2 Hyperelliptic Jacobians over $\ZZ/N\ZZ$:} Implementing Cantor/Mumford $(u,v)$ arithmetic on squarefree quintics over $\FF_p$, $\FF_q$, and $\ZZ/N\ZZ$, benchmarking proper-factor yield per \texttt{ModMul} directly against corrected genus-1 arithmetic.
+\item \emph{Exploratory Extensions:} OpenEvolve search for short deterministic prefactored $(1/3,1/3)$ divisor-cover generators on held-out $n \in \{2^{14}, 2^{16}, 2^{18}\}$, terminal-preserving recursive BTN treewidth bounds, multi-repeated $N=p^r q^s$ power-divisor sieves, and full $L(1,\chi_\Delta)$-weighted Knuth--Schroeppel class-group multiplier baselines.
+\end{enumerate}
+
+\paragraph{Status of Unrefereed and AI-Assisted 2026 Claims.}
+We strictly separate peer-reviewed 2026 publications (Gao--Feng--Hu--Pan~\cite{GaoFengHuPan2025}, Oznovich--Volk~\cite{OznovichVolk2026}, Harvey--Hittmeir~\cite{HarveyHittmeir2026}, Umans--Wang~\cite{UmansWang2025}, Gupta--Sikarov--Volkovich~\cite{GuptaSikarovVolkovich2026}, Tesoro et al.~\cite{Tesoro2026}) from unrefereed preprints tracked solely as active research context: arXiv/ePrint preprints (\cite{MulderHittmeir2026,Stanica2026,StanicaMulderHittmeir2026,HeSahai2026,Nir2026,Blake2026RBD,Blake2026LRBD,DiasLima2026,DLP2026BTN,Akshima2026,Saroha2026,Shunia2026,CogenticSystem2026}), Hexagon preprints (Bulgaru~\cite{Bulgaru2026}, Hertner~\cite{Hertner2026}, Rudich--Rousseau~\cite{RudichRousseau2026}, and Shunia~\cite{ShuniaHexagon2026}), Ren~\cite{Ren2026} on Zenodo, Real et al.~\cite{Real2026} on Preprints.org ($\Theta(\sqrt{N})$ worst-case constant-factor scan), OpenAI's GitHub ETH preprint~\cite{OpenAIETH2026}, and Google Research's Cogentic factoring manuscripts and announcement~\cite{CogenticRepo2026,CogenticBlog2026}. Machine-checked Lean~4 formalization and external mathematical peer review are distinct forms of verification: Hertner~\cite{Hertner2026} declares AI-generated text alongside a Lean~4.36.0 formalization, Bulgaru~\cite{Bulgaru2026} and Rudich--Rousseau~\cite{RudichRousseau2026} declare mixed human/AI-generated text with partial human checking and Lean~4 code, Ren~\cite{Ren2026} declares AI assistance with proofs, writing, and checks alongside selected Lean proofs, and Shunia~\cite{ShuniaHexagon2026} posts an unrefereed Hexagon sharpening (declaring primarily AI-generated text with full human checking) of Rudich--Rousseau's $N^{o(1)}$ claim to $2^{O(n/\sqrt{\log n})}$ time and polynomial space (none of these Lean artifacts are independently built or axiom-audited here); meanwhile, the Cogentic November~25, 2026 repository manuscripts~\cite{CogenticRepo2026} (highlighted in the December~18 blog post~\cite{CogenticBlog2026}) report autonomous Lean~4 formalizations for unconditional Las Vegas $L_N[1/3, 105]$ factoring (extending Lenstra--Pomerance~\cite{LenstraPomerance1992}; authors report it slower than trial division below $2^{10{,}000}$, with asymptotic $c=105$ crossover near $2^{45{,}000}$), deterministic $O(\exp(3(\ln N)^{3/4}))$ ($o(L_N[3/4, c])$ for every $c > 0$) factoring, and $n^{o(\log n)}$ small-characteristic DLP, with the Lean~4 factoring artifacts pending companion release. Should any verified deterministic subexponential claim hold, the broader $N^{1/5} \to N^{1/6}$ frontier framing would be superseded, while our finite-scale obstructions for the ten named constructions would remain unaffected.
+
+\paragraph{AI Assistance Disclosure.}
+Large language models (LLMs) assisted with Java code scaffolding, multi-pass adversarial refereeing, and manuscript drafting and editing. All test moduli are generated via deterministic \texttt{BigInteger.probablePrime} seeds (default primality certainty $\le 2^{-100}$; oracle-aided \texttt{isProbable\allowbreak Prime(25)/(30)} sites are itemized in Section~\ref{sec:det}); all runtime suites and SHA-256 verification transcripts were executed by the author. SHA-256 manifests certify bit-for-bit log reproducibility rather than formal mathematical proof correctness.
+
+\paragraph{Reproducibility and Two-Layer Provenance.}
+All 21 Java source files (19 harness-executed audit suites plus 2 shared core modules) have zero external Java dependencies and compile cleanly with \texttt{javac --release 21 -Xlint:unchecked,rawtypes -Werror} under \textbf{JDK~21+} (verified on JDK~21 on Linux x86-64 and JDK~27 on macOS ARM64) via \texttt{./verify\_all.sh} (which requires \texttt{bash} and Python~3 and runs Java with \texttt{-ea -Dstdout.encoding=UTF-8 -Duser.language=en -Duser.country=US}; all 202 explicit integrity-check sites are unconditional \texttt{throw new AssertionError} statements with zero bare \texttt{assert}s, active regardless of \texttt{-ea}, which is retained by convention; illustrative millisecond timings quoted in the text come from local \texttt{logs/raw/} runs on macOS ARM64 / JDK~27 that are generated locally, intentionally not committed to the archive, and excluded from both SHA-256 manifests and timing-scrubbed canonical logs). Because raw transcripts (\texttt{logs/raw/}) contain machine-dependent millisecond timings, \texttt{verify\_all.sh} produces timing-scrubbed canonical logs (\texttt{logs/canonical/}) and two SHA-256 manifests (\texttt{SHA256SUMS.canonical} and \texttt{SHA256SUMS.src}, the latter covering all 21 Java files, \texttt{verify\_all.sh}, \texttt{README.md}, \texttt{factoring\_barriers\_note.tex}, and \texttt{SHA256SUMS.canonical}), strictly verified (enforcing exact 25-path source inventory, exact 19-suite execution, and canonical-log bijection) via \texttt{./verify\_all.sh --check}. The manuscript compiles cleanly under both \texttt{pdfLaTeX} and \texttt{LuaLaTeX}. All source code, manifests, and transcripts are archived at \url{https://github.com/bjguillot/factoring-barriers-audit} (v1.0 archival snapshot: \url{https://doi.org/10.5281/zenodo.25492338}).
+
+\begingroup\sloppy
+\begin{thebibliography}{99}
+
+\bibitem{Akshima2026}
+Akshima, R.~Bacho, Y.-H.~Huang, E.~Kiltz, A.~Nishaburi, S.~Nooripoor, N.~Tittelbach, and E.~Wiedijk,
+\emph{A subexponential time algorithm for elliptic curve discrete logarithm},
+IACR Cryptol.\ ePrint Arch.\ 2026/3187, December 2, 2026 (initial draft October 2026).
+
+\bibitem{BachShallit1989}
+E.~Bach and J.~Shallit,
+\emph{Factoring with cyclotomic polynomials},
+Math.\ Comp.\ \textbf{52} (1989), no.~185, 201--219.
+
+\bibitem{BGJT2014}
+R.~Barbulescu, P.~Gaudry, A.~Joux, and E.~Thom\'e,
+\emph{A heuristic quasi-polynomial algorithm for discrete logarithm in finite fields of small characteristic},
+EUROCRYPT 2014, LNCS 8441, Springer, 2014, pp.~1--16.
+
+\bibitem{Bareiss1968}
+E.\,H.~Bareiss,
+\emph{Sylvester's identity and multistep integer-preserving Gaussian elimination},
+Math.\ Comp.\ \textbf{22} (1968), no.~103, 565--578.
+
+\bibitem{Blake2026RBD}
+S.~Blake,
+\emph{Rational base descent: A deterministic algorithm for factoring structured semiprimes},
+arXiv:2605.08846v2 [math.NT], May 2026 (rev.\ Dec.\ 3, 2026).
+
+\bibitem{Blake2026LRBD}
+S.~Blake,
+\emph{Lattice-augmented rational base descent},
+arXiv:2612.06588 [cs.CR], December 2026.
+
+\bibitem{BonehDurfee2000}
+D.~Boneh and G.~Durfee,
+\emph{Cryptanalysis of RSA with private key $d$ less than $N^{0.292}$},
+IEEE Trans.\ Inform.\ Theory \textbf{46} (2000), no.~4, 1339--1349.
+
+\bibitem{BGS2007}
+A.~Bostan, P.~Gaudry, and \'E.~Schost,
+\emph{Linear recurrences with polynomial coefficients and application to integer factorization and Cartier--Manin operator},
+SIAM J.\ Comput.\ \textbf{36} (2007), no.~6, 1777--1806.
+
+\bibitem{Bryant1991}
+R.\,E.~Bryant,
+\emph{On the complexity of VLSI implementations and graph representations of Boolean functions with application to integer multiplication},
+IEEE Trans.\ Comput.\ \textbf{40} (1991), no.~2, 205--213.
+
+\bibitem{Bulgaru2026}
+C.~Bulgaru,
+\emph{Hermite tapers and Cauchy--Schur Smith forms for Boolean tensor contraction} (unrefereed preprint; mixed human/AI text, partial human check, Lean~4 code declared),
+Hexagon preprint hexagon:2612.01335v3, December 2026 (v1 posted December 12, 2026); \url{https://hexagonmath.org/2612.01335v3}.
+
+\bibitem{CogenticSystem2026}
+Y.~Cai, V.~Gupta, Y.~Jiang, C.~Liaw, A.~Mehta, G.~Velegkas, and D.~Wang,
+\emph{Cogentic: Multi-agent orchestration for automated proof discovery},
+arXiv:2609.40324, September 30, 2026 (rev.\ October 1, 2026).
+
+\bibitem{CohnHeninger2012}
+H.~Cohn and N.~Heninger,
+\emph{Approximate common divisors via lattices},
+ANTS X, Open Book Series~1, MSP, 2013, pp.~271--293.
+
+\bibitem{Coppersmith1997}
+D.~Coppersmith,
+\emph{Small solutions to polynomial equations, and low exponent RSA vulnerabilities},
+J.\ Cryptology \textbf{10} (1997), no.~4, 233--260.
+
+\bibitem{CHGN2008}
+D.~Coppersmith, N.~Howgrave-Graham, and S.\,V.~Nagaraj,
+\emph{Divisors in residue classes, constructively},
+Math.\ Comp.\ \textbf{77} (2008), no.~261, 531--545.
+
+\bibitem{Coron2004}
+J.-S.~Coron,
+\emph{Finding small roots of bivariate integer polynomial equations revisited},
+EUROCRYPT 2004, LNCS 3027, Springer, 2004, pp.~492--505.
+
+\bibitem{Cosset2010}
+R.~Cosset,
+\emph{Factorization with genus 2 curves},
+Math.\ Comp.\ \textbf{79} (2010), no.~270, 1191--1208; arXiv:0905.2325.
+
+\bibitem{CostaHarvey2014}
+E.~Costa and D.~Harvey,
+\emph{Faster deterministic integer factorization},
+Math.\ Comp.\ \textbf{83} (2014), no.~285, 339--345.
+
+\bibitem{deWeger1987}
+B.\,M.\,M.~de~Weger,
+\emph{Solving exponential Diophantine equations using lattice basis reduction algorithms},
+J.\ Number Theory \textbf{26} (1987), no.~3, 325--367.
+
+\bibitem{DiasLima2026}
+F.~Dias and Y.~Lima,
+\emph{Limits and constants of OpenAI's claimed ETH refutation},
+arXiv:2611.00517v1 [cs.CC], October 31, 2026.
+
+\bibitem{DryloPomykala2019}
+R.~Dry\l o and J.~Pomyka\l a,
+\emph{Jacobians of hyperelliptic curves over $\mathbb{Z}_n$ and factorization of $n$},
+Fundamenta Informaticae \textbf{169} (2019), no.~4, 275--283; DOI 10.3233/FI-2019-1847.
+
+\bibitem{DryloPomykala2025}
+R.~Dry\l o and J.~Pomyka\l a,
+\emph{Hyperelliptic curves and integer factorization},
+Colloq.\ Math.\ \textbf{179} (2025), 123--146; DOI 10.4064/cm9490-8-2025.
+
+\bibitem{FinckePohst1985}
+U.~Fincke and M.~Pohst,
+\emph{Improved methods for calculating vectors of short length in a lattice, including a complexity analysis},
+Math.\ Comp.\ \textbf{44} (1985), no.~170, 463--471.
+
+\bibitem{GaoFengHuPan2025}
+Y.~Gao, Y.~Feng, H.~Hu, and Y.~Pan,
+\emph{On factoring and power divisor problems via rank-3 lattices and the second vector},
+Math.\ Comp.\ (2026), published online March 18, 2026; DOI 10.1090/mcom/4188; IACR ePrint 2025/1004; arXiv:2512.19076 [math.NT].
+
+\bibitem{CogenticBlog2026}
+Google Research,
+\emph{Mathematical proof discovery with Gemini},
+Google Research Blog, December 18, 2026; \url{https://research.google/blog/mathematical-proof-discovery-with-gemini/}.
+
+\bibitem{CogenticRepo2026}
+Google Research (Cogentic Project),
+\emph{Unconditional integer factorization in time $L_N[1/3, O(1)]$, unconditional deterministic subexponential integer factoring in $O(\exp(3(\ln N)^{3/4}))$ time, and small-characteristic DLP manuscripts} (unrefereed technical repository manuscripts; Lean~4 formalizations pending companion release),
+posted November 25, 2026; \url{https://github.com/google-research/google-research/tree/master/cogentic_research_papers}.
+
+\bibitem{GuptaSikarovVolkovich2026}
+N.~Gupta, A.~Sikarov, and I.~Volkovich,
+\emph{A computational perspective on Carmichael numbers},
+Proc.\ 37th ISAAC (ISAAC 2026), LIPIcs 399, Art.~35, pp.~35:1--35:16, 2026; DOI 10.4230/LIPIcs.ISAAC.2026.35.
+
+\bibitem{HalesHiary2022}
+J.~Hales and G.\,A.~Hiary,
+\emph{A generalization of Lehman's method},
+Ramanujan J.\ \textbf{65} (2024), 1773--1790; arXiv:2209.15586.
+
+\bibitem{Harvey2021}
+D.~Harvey,
+\emph{An exponent one-fifth algorithm for deterministic integer factorisation},
+Math.\ Comp.\ \textbf{90} (2021), no.~332, 2937--2950.
+
+\bibitem{HarveyHittmeir2022}
+D.~Harvey and M.~Hittmeir,
+\emph{A log-log speedup for exponent one-fifth deterministic integer factorisation},
+Math.\ Comp.\ \textbf{91} (2022), no.~335, 1367--1379.
+
+\bibitem{HarveyHittmeir2022Power}
+D.~Harvey and M.~Hittmeir,
+\emph{A deterministic algorithm for finding $r$-power divisors},
+Res.\ Number Theory \textbf{8} (2022), Art.~94; arXiv:2202.12401.
+
+\bibitem{HarveyHittmeir2026}
+D.~Harvey and M.~Hittmeir,
+\emph{Deterministic methods for finding elements of large multiplicative order},
+Res.\ Number Theory \textbf{12} (2026), no.~4, Art.~123; DOI 10.1007/s40993-026-00824-0; arXiv:2601.11131.
+
+\bibitem{HeSahai2026}
+X.~He and A.~Sahai,
+\emph{Refuting a conjecture of Umans and Wang on arithmetic-progression divisor covers},
+arXiv:2608.06681 [math.NT], August 7, 2026.
+
+\bibitem{HerrmannMay2008}
+M.~Herrmann and A.~May,
+\emph{Solving linear equations modulo divisors: On factoring given any bits},
+ASIACRYPT 2008, LNCS 5350, Springer, 2008, pp.~406--424.
+
+\bibitem{Hertner2026}
+J.~Hertner,
+\emph{Sharp disproof of the critical rank-2 Umans--Wang divisor-cover conjecture, higher-rank super-Chebyshev refutations, and dimension-growth boundaries} (unrefereed preprint; Lean~4.36.0 formalization declared),
+Hexagon preprint hexagon:2612.00785v1, dated December 7, 2026 (posted December 8, 2026); \url{https://hexagonmath.org/2612.00785v1}.
+
+\bibitem{Hiary2014}
+G.\,A.~Hiary,
+\emph{A deterministic algorithm for integer factorization},
+Math.\ Comp.\ \textbf{85} (2016), 2065--2069; arXiv:1408.2608.
+
+\bibitem{Hittmeir2018}
+M.~Hittmeir,
+\emph{A babystep-giantstep method for faster deterministic integer factorization},
+Math.\ Comp.\ \textbf{87} (2018), no.~314, 2915--2935.
+
+\bibitem{Hittmeir2021Lehman}
+M.~Hittmeir,
+\emph{A time-space tradeoff for Lehman's deterministic integer factorization method},
+Math.\ Comp.\ \textbf{90} (2021), no.~330, 1999--2010.
+
+\bibitem{Hittmeir2023Subset}
+M.~Hittmeir,
+\emph{Integer factorization as subset-sum problem},
+J.\ Number Theory \textbf{249} (2023), 93--118; arXiv:2205.10074.
+
+\bibitem{HGJ2010}
+N.~Howgrave-Graham and A.~Joux,
+\emph{New generic algorithms for hard knapsacks},
+EUROCRYPT 2010, LNCS 6110, Springer, 2010, pp.~235--256.
+
+\bibitem{Kleinjung2006}
+T.~Kleinjung,
+\emph{On polynomial selection for the general number field sieve},
+Math.\ Comp.\ \textbf{75} (2006), no.~256, 2037--2047.
+
+\bibitem{LLL1982}
+A.\,K.~Lenstra, H.\,W.~Lenstra, Jr., and L.~Lov\'asz,
+\emph{Factoring polynomials with rational coefficients},
+Math.\ Ann.\ \textbf{261} (1982), no.~4, 515--534.
+
+\bibitem{LenstraPomerance1992}
+H.\,W.~Lenstra, Jr.\ and C.~Pomerance,
+\emph{A rigorous time bound for factoring integers},
+J.\ Amer.\ Math.\ Soc.\ \textbf{5} (1992), no.~3, 483--516.
+
+\bibitem{LenstraPilaPomerance1993}
+H.\,W.~Lenstra, Jr., J.~Pila, and C.~Pomerance,
+\emph{A hyperelliptic smoothness test, I},
+Philos.\ Trans.\ Roy.\ Soc.\ London Ser.\ A \textbf{345} (1993), 397--408.
+
+\bibitem{Lipton1994}
+R.\,J.~Lipton,
+\emph{Straight-line complexity and integer factorization},
+ANTS I, LNCS 877, Springer, 1994, pp.~71--79.
+
+\bibitem{DLP2026BTN}
+S.~Liu, B.~Zhang, and K.~Ren,
+\emph{A deterministic subexponential-time algorithm for the discrete logarithm problem},
+IACR Cryptol.\ ePrint Arch.\ 2026/3020, November 23/24, 2026.
+
+\bibitem{MorainRenaultSmith2018}
+F.~Morain, G.~Renault, and B.~Smith,
+\emph{Deterministic factoring with oracles},
+Appl.\ Algebra Engrg.\ Comm.\ Comput.\ \textbf{34} (2023), no.~4, 663--690; arXiv:1802.08444.
+
+\bibitem{MulderHittmeir2026}
+E.~Mulder and M.~Hittmeir,
+\emph{An exponent one-sixth factoring algorithm for balanced semiprimes},
+arXiv:2612.18542v1 [math.NT], December 11, 2026.
+
+\bibitem{Murphy1999}
+B.\,A.~Murphy,
+\emph{Polynomial selection for the number field sieve integer factorisation algorithm},
+Ph.D.\ thesis, Australian National University, 1999.
+
+\bibitem{Nir2026}
+I.~Nir,
+\emph{Deterministically finding an element of large order in $\ZZ_N^*$},
+arXiv:2605.09592 [cs.DS], May 2026.
+
+\bibitem{OpenAIETH2026}
+OpenAI,
+\emph{The Exponential Time Hypothesis is False} (unrefereed preprint),
+October 17, 2026 (rev.\ October 25, 2026); \url{https://github.com/openai/math/tree/main/preprints/The-Exponential-Time-Hypothesis-is-False-October-25-2026}.
+
+\bibitem{OznovichVolk2026}
+Z.~Oznovich and B.\,L.~Volk,
+\emph{On deterministically finding an element of high order modulo a composite},
+Proc.\ 2026 Annual ACM-SIAM Symp.\ Discrete Algorithms (SODA 2026), pp.~6379--6391; DOI 10.1137/1.9781611978971.229; arXiv:2506.07668.
+
+\bibitem{PrestZimmermann2012}
+T.~Prest and P.~Zimmermann,
+\emph{Non-linear polynomial selection for the number field sieve},
+J.\ Symbolic Comput.\ \textbf{47} (2012), no.~4, 401--409.
+
+\bibitem{Real2026}
+D.~Real, C.~Ricolfe-Viala, D.~Calvo, and J.~Gamir-Artesero,
+\emph{Primorial gap-table factorization: A quadratic-residue algorithm for semiprimes from the open path theory} (unrefereed preprint),
+Preprints.org 202612.1508, December 15, 2026; DOI 10.20944/preprints202612.1508.v1.
+
+\bibitem{Regev2023}
+O.~Regev,
+\emph{An efficient quantum factoring algorithm},
+J.\ ACM \textbf{72} (2025), no.~1, Art.~1, 1--13; arXiv:2308.06572.
+
+\bibitem{Ren2026}
+J.~Ren,
+\emph{Small coefficients in the Mulder--Hittmeir divisor conjecture} (unrefereed AI-assisted preprint; selected Lean proofs declared),
+Zenodo preprint (v1), December 16, 2026; DOI 10.5281/zenodo.25274117.
+
+\bibitem{RudichRousseau2026}
+I.~Rudich and L.-M.~Rousseau,
+\emph{Deterministic factoring in time $N^{o(1)}$} (unrefereed preprint; mixed human/AI text, partial human check, Lean~4 code declared),
+Hexagon preprint hexagon:2610.00600v1, October 29, 2026; \url{https://hexagonmath.org/2610.00600v1}.
+
+\bibitem{Saroha2026}
+A.~Saroha,
+\emph{The deterministic discrete-logarithm algorithm of Liu, Zhang and Ren is slower than exhaustive search below $2^{2^{2^{524279}}}$: A parameter fix, and an extension to every elliptic curve},
+IACR Cryptol.\ ePrint Arch.\ 2026/3145, December 2026.
+
+\bibitem{Shanks1971}
+D.~Shanks,
+\emph{Class number, a theory of factorization, and genera},
+Proc.\ Sympos.\ Pure Math.\ \textbf{20}, Amer.\ Math.\ Soc., 1971, pp.~415--440.
+
+\bibitem{ShuniaHexagon2026}
+J.\,M.~Shunia,
+\emph{An improved subexponential bound for deterministic integer factorization} (unrefereed preprint),
+Hexagon preprint hexagon:2610.00711v1, November 2, 2026; \url{https://hexagonmath.org/2610.00711v1}.
+
+\bibitem{Shunia2026}
+J.\,M.~Shunia,
+\emph{Deterministic integer factorization from abundance decisions},
+arXiv:2611.34242v1 [math.NT], November 25, 2026.
+
+\bibitem{Stange2007}
+K.\,E.~Stange,
+\emph{The Tate pairing via elliptic nets},
+Pairing 2007, LNCS 4575, Springer, 2007, pp.~329--348.
+
+\bibitem{Stanica2026}
+P.~St\u{a}nic\u{a},
+\emph{Improved deterministic integer factorization by quadratic-image sieving},
+arXiv:2611.06580 [math.NT], November 2026.
+
+\bibitem{StanicaMulderHittmeir2026}
+P.~St\u{a}nic\u{a}, E.~Mulder, and M.~Hittmeir,
+\emph{Multi-target hyperbolic sieves and elliptic trace obstructions},
+arXiv:2606.13018v2 [math.NT], June 2026 (rev.\ October 2026).
+
+\bibitem{Tesoro2026}
+M.~Tesoro, I.~Siloi, D.~Jaschke, G.~Magnifico, and S.~Montangero,
+\emph{Integer factorization via tensor-network Schnorr's sieving},
+Phys.\ Rev.\ A \textbf{113} (2026), 032418; DOI 10.1103/d9dl-ctt4; arXiv:2410.16355v3.
+
+\bibitem{UmansWang2025}
+C.~Umans and S.~Wang,
+\emph{A number-theoretic conjecture implying faster algorithms for polynomial factorization and integer factorization},
+Proc.\ 37th ISAAC (ISAAC 2026), LIPIcs 399, Art.~59, pp.~59:1--59:17, 2026; DOI 10.4230/LIPIcs.ISAAC.2026.59; arXiv:2511.10851.
+
+\end{thebibliography}
+\endgroup
+
+\end{document}
