@@ -1,0 +1,51 @@
+=== AUDIT 1: Hermite Taper Sweep (vMin / requiredBits vs. Shell-0 Rank) ===
+  -- a=3 (L=8, M=2, need mass >= 31; shell-0 W1 vals = [4, 6, 10, 12]) --
+    mults=[3, 2, 0]  mass=32 -> vMin=33, reqBits=34 | shell-0 rank mod 2^req = 4/4
+    mults=[3, 1, 2]  mass=32 -> vMin=29, reqBits=30 | shell-0 rank mod 2^req = 4/4
+    mults=[2, 3, 2]  mass=32 -> vMin=14, reqBits=15 | shell-0 rank mod 2^req = 4/4
+    mults=[2, 2, 4]  mass=32 -> vMin=10, reqBits=11 | shell-0 rank mod 2^req = 3/4
+    mults=[4, 0, 0]  mass=32 -> vMin=56, reqBits=57 | shell-0 rank mod 2^req = 4/4
+  -- a=4 (L=16, M=2, need mass >= 63; shell-0 W1 vals = [5,7,11,13,19,21,25,27]) --
+    mults=[3, 2, 1, 0] mass=68 -> vMin=64, reqBits=65 | shell-0 rank mod 2^req = 8/8
+    mults=[2, 2, 3, 2] mass=64 -> vMin=14, reqBits=15 | shell-0 rank mod 2^req = 4/8
+    mults=[3, 2, 0, 0] mass=64 -> vMin=72, reqBits=73 | shell-0 rank mod 2^req = 8/8
+    mults=[4, 0, 0, 0] mass=64 -> vMin=119, reqBits=120 | shell-0 rank mod 2^req = 8/8
+
+=== AUDIT 2: Exact Z[T] Degree & Jet Valuation Surplus (k=5, a=3, M=2) ===
+  N=323 | Schoolbook(|L|= 4,|R|= 1): deg=30/30, minV2(zJet)= 2 | RNS(|L|= 4,|R|= 1): deg=30/30, minV2(zJet)= 3
+  N=667 | Schoolbook(|L|= 4,|R|= 2): deg=30/30, minV2(zJet)= 2 | RNS(|L|= 2,|R|= 2): deg=30/30, minV2(zJet)= 3
+  N=899 | Schoolbook(|L|= 4,|R|= 2): deg=30/30, minV2(zJet)= 0 | RNS(|L|= 2,|R|= 2): deg=30/30, minV2(zJet)= 3
+
+=== AUDIT 3: Support-Restricted 2-Adic Smith Rank (MUL vs. Support-Matched RAND) ===
+
+  [RNS k=6 N=2491 {5}|{7}] a=4 (L=16), M=2, t=1 (shell i=0), |S_L|=42, |S_R|=28 (min=28)
+    mod 2^12: MUL rank = 28 | RAND avg = 28.00 [28..28] | generic W1^M bound =   9 | first v2 = [2, 2, 4, 4, 5, 5, 5, 5]
+    mod 2^16: MUL rank = 28 | RAND avg = 28.00 [28..28] | generic W1^M bound =  16 | first v2 = [2, 2, 4, 4, 5, 5, 5, 5]
+    mod 2^24: MUL rank = 28 | RAND avg = 28.00 [28..28] | generic W1^M bound =  36 | first v2 = [2, 2, 4, 4, 5, 5, 5, 5]
+    mod 2^32: MUL rank = 28 | RAND avg = 28.00 [28..28] | generic W1^M bound =  64 | first v2 = [2, 2, 4, 4, 5, 5, 5, 5]
+
+  [RNS k=6 N=2491 {5}|{7}] a=4 (L=16), M=2, t=2 (shell i=1), |S_L|=42, |S_R|=28 (min=28)
+    mod 2^ 8: MUL rank = 28 | RAND avg = 27.20 [25..28] | generic W1^M bound =  16 | first v2 = [2, 2, 3, 3, 4, 4, 4, 4]
+    mod 2^12: MUL rank = 28 | RAND avg = 28.00 [28..28] | generic W1^M bound =  36 | first v2 = [2, 2, 3, 3, 4, 4, 4, 4]
+    mod 2^16: MUL rank = 28 | RAND avg = 28.00 [28..28] | generic W1^M bound =  64 | first v2 = [2, 2, 3, 3, 4, 4, 4, 4]
+    mod 2^24: MUL rank = 28 | RAND avg = 28.00 [28..28] | generic W1^M bound =  64 | first v2 = [2, 2, 3, 3, 4, 4, 4, 4]
+
+  [Schoolbook k=6 N=2491 cols[0..3]|[4..6]] a=3 (L=8), M=3, t=1 (shell i=0), |S_L|=8, |S_R|=215 (min=8)
+    mod 2^12: MUL rank =  8 | RAND avg =  8.00 [ 8.. 8] | generic W1^M bound =  27 | first v2 = [3, 3, 3, 4, 4, 4, 4, 4]
+    mod 2^18: MUL rank =  8 | RAND avg =  8.00 [ 8.. 8] | generic W1^M bound =  64 | first v2 = [3, 3, 3, 4, 4, 4, 4, 4]
+    mod 2^24: MUL rank =  8 | RAND avg =  8.00 [ 8.. 8] | generic W1^M bound =  64 | first v2 = [3, 3, 3, 4, 4, 4, 4, 4]
+    mod 2^32: MUL rank =  8 | RAND avg =  8.00 [ 8.. 8] | generic W1^M bound =  64 | first v2 = [3, 3, 3, 4, 4, 4, 4, 4]
+
+  [RNS k=7 N=11413 {5,7}|{11,13}] a=5 (L=32), M=2, t=1 (shell i=0), |S_L|=20, |S_R|=6 (min=6)
+    mod 2^16: MUL rank =  6 | RAND avg =  6.00 [ 6.. 6] | generic W1^M bound =  16 | first v2 = [6, 6, 6, 6, 6, 6]
+    mod 2^24: MUL rank =  6 | RAND avg =  6.00 [ 6.. 6] | generic W1^M bound =  36 | first v2 = [6, 6, 6, 6, 6, 6]
+    mod 2^32: MUL rank =  6 | RAND avg =  6.00 [ 6.. 6] | generic W1^M bound =  64 | first v2 = [6, 6, 6, 6, 6, 6]
+    mod 2^48: MUL rank =  6 | RAND avg =  6.00 [ 6.. 6] | generic W1^M bound = 144 | first v2 = [6, 6, 6, 6, 6, 6]
+
+=== AUDIT 4: Wire-to-Packet Permutation Sensitivity (RNS k=6 {5}|{7}, a=4, M=2, t=1) ===
+  Natural [p|q]         : mod 2^16 -> rank=28 | mod 2^24 -> rank=28 | mod 2^32 -> rank=28 |
+  Interleaved [p_i,q_i] : mod 2^16 -> rank=28 | mod 2^24 -> rank=28 | mod 2^32 -> rank=28 |
+  Reversed [MSB-first]  : mod 2^16 -> rank=28 | mod 2^24 -> rank=28 | mod 2^32 -> rank=28 |
+  Random wire perms (10) mod 2^16: avg=28.00 [28..28]
+  Random wire perms (10) mod 2^24: avg=28.00 [28..28]
+  Random wire perms (10) mod 2^32: avg=28.00 [28..28]

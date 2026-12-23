@@ -1,0 +1,75 @@
+Self-checks: Klein-sail (1380 pairs), segmented sieve, CRT, & complete Brent-rho [PASS]
+
+=== AUDIT 1A: Oracle-Aided Balanced Conjecture 2.1 Witness Scaling (Equal-n Quantiles) ===
+  96b  balanced      | n=100 | a=0.498 | |I_q|=   4046 | max(a,b): avg= 5.47 med= 5 p95=11 max=12 | worst c(ln)=0.592 | min(ab)= 10.5 | Euc/m=10.2 | <TIME> [CERT]
+  112b balanced      | n=100 | a=0.499 | |I_q|=  22255 | max(a,b): avg= 6.83 med= 6 p95=13 max=19 | worst c(ln)=0.677 | min(ab)= 14.1 | Euc/m=11.7 | <TIME> [CERT]
+  128b balanced      | n=100 | a=0.499 | |I_q|= 123687 | max(a,b): avg= 6.58 med= 7 p95=12 max=13 | worst c(ln)=0.572 | min(ab)= 12.7 | Euc/m=13.3 | <TIME> [CERT]
+  144b balanced      | n= 40 | a=0.499 | |I_q|= 703163 | max(a,b): avg= 7.50 med= 8 p95=15 max=17 | worst c(ln)=0.615 | min(ab)= 16.2 | Euc/m=14.9 | <TIME> [CERT]
+
+=== AUDIT 1B: Truly Unbalanced p ~ N^alpha Conjecture 2.1 Sweep (Exact I_q) ===
+  80b  a=0.50        | n=100 | a=0.498 | |I_q|=    759 | max(a,b): avg= 4.80 med= 4 p95= 9 max=11 | worst c(ln)=0.597 | min(ab)=  8.1 | Euc/m= 8.6 | <TIME> [CERT]
+  80b  a=0.45        | n=100 | a=0.449 | |I_q|=   1692 | max(a,b): avg= 5.83 med= 5 p95=11 max=13 | worst c(ln)=0.639 | min(ab)= 10.7 | Euc/m= 9.4 | <TIME> [CERT]
+  80b  a=0.40        | n=100 | a=0.399 | |I_q|=   3902 | max(a,b): avg= 5.97 med= 5 p95=11 max=15 | worst c(ln)=0.674 | min(ab)= 10.7 | Euc/m=10.2 | <TIME> [CERT]
+  80b  a=0.35        | n=100 | a=0.349 | |I_q|=   9137 | max(a,b): avg= 6.37 med= 6 p95=12 max=13 | worst c(ln)=0.639 | min(ab)= 11.8 | Euc/m=10.9 | <TIME> [CERT]
+  80b  a=0.25        | n=100 | a=0.248 | |I_q|=  50341 | max(a,b): avg= 6.70 med= 7 p95=13 max=17 | worst c(ln)=0.706 | min(ab)= 13.3 | Euc/m=12.5 | <TIME> [CERT]
+  96b  a=0.45        | n= 60 | a=0.448 | |I_q|=  11290 | max(a,b): avg= 5.55 med= 5 p95=11 max=16 | worst c(ln)=0.660 | min(ab)= 11.2 | Euc/m=11.1 | <TIME> [CERT]
+  96b  a=0.40        | n= 60 | a=0.395 | |I_q|=  33003 | max(a,b): avg= 6.52 med= 6 p95=12 max=20 | worst c(ln)=0.714 | min(ab)= 11.7 | Euc/m=12.1 | <TIME> [CERT]
+  96b  a=0.35        | n= 60 | a=0.353 | |I_q|=  78387 | max(a,b): avg= 6.30 med= 5 p95=14 max=17 | worst c(ln)=0.675 | min(ab)= 12.0 | Euc/m=12.9 | <TIME> [CERT]
+  112b a=0.40        | n= 60 | a=0.401 | |I_q|= 227553 | max(a,b): avg= 6.75 med= 7 p95=14 max=16 | worst c(ln)=0.637 | min(ab)= 15.2 | Euc/m=13.9 | <TIME> [CERT]
+
+=== AUDIT 1C-1: Local CRT-Uniqueness & Random-Occupancy Sanity Check (k = 1..4 Primes in I_q) ===
+  Deterministic uniqueness: M_k = prod_{i=1}^k m_i > q for k>=3 => <=1 integer in [1,q) per fixed residue tuple;
+  k<=3 leaves 10^4-10^5 free primes in I_q; k=4 checks random-residue occupancy (~q/M_4) over 200 trials.
+
+   96b CRT k=1 (n=40, <TIME>) | max(a,b): avg= 6.13 med= 7 max=16 | worst c(ln)=0.660 [CERT]
+   96b CRT k=2 (n=40, <TIME>) | max(a,b): avg= 6.05 med= 6 max=16 | worst c(ln)=0.660 [CERT]
+   96b CRT k=3 (n=40, <TIME>) | max(a,b): avg= 5.35 med= 5 max=11 | worst c(ln)=0.571 | unique-argmax prime hits: 0/40 [CERT]
+   96b CRT k=4 random-occupancy check (200 trials): integers in [1, q) = 0 / 200 (exp ~ q/M4) [PASS]
+
+  112b CRT k=1 (n=40, <TIME>) | max(a,b): avg= 6.83 med= 7 max=13 | worst c(ln)=0.589 [CERT]
+  112b CRT k=2 (n=40, <TIME>) | max(a,b): avg= 6.10 med= 6 max=13 | worst c(ln)=0.589 [CERT]
+  112b CRT k=3 (n=40, <TIME>) | max(a,b): avg= 6.98 med= 7 max=13 | worst c(ln)=0.589 | unique-argmax prime hits: 0/40 [CERT]
+  112b CRT k=4 random-occupancy check (200 trials): integers in [1, q) = 0 / 200 (exp ~ q/M4) [PASS]
+
+=== AUDIT 1C-2: Exact Incremental Bitset Avoidance Sieve (Extremal Tail vs. Gumbel Envelope) ===
+  Scans W = 250,000 odd candidates (~13k-18k primes) per q across 16 independent primes q,
+  finding the EXACT window-worst semiprime via incremental avoidance sieve + Klein-sail certification.
+
+   80b sieve (16 q, T=292298 primes, <TIME>) | avg window-max=18.94 | global max=21 | c_adv(ln)=0.758 | Gumbel(T)=20.3 (ratio=1.03x) [CERT]
+   96b sieve (16 q, T=242896 primes, <TIME>) | avg window-max=20.19 | global max=23 | c_adv(ln)=0.747 | Gumbel(T)=22.1 (ratio=1.04x) [CERT]
+  112b sieve (16 q, T=207962 primes, <TIME>) | avg window-max=22.00 | global max=25 | c_adv(ln)=0.740 | Gumbel(T)=23.7 (ratio=1.05x) [CERT]
+
+=== AUDIT 2A: Exact Fixed-omega(d)=k & Cumulative omega(d)<=K QR Root Scaling ===
+  Averaged over 10 independent 96-bit N with nontrivial (a,b)=(2,3), gcd(ab,N)=1, 4abN nonsquare.
+       L   |  w=1 (base) | Fixed w=2 (vs lnlnL) | Fixed w=3 (vs (lnln)^2/2) | Fixed w=4 | Cum w<=2/3/All | AllSF/L  | lcm(w<=3/All)
+  ---------+-------------+----------------------+---------------------------+-----------+----------------+----------+--------------
+      1000 |      136.4  |   1.02x (th 1.93x)   |     0.11x (th  1.87x)      |   0.00x   | 2.02/2.13/2.13 | 0.2900*L | 1.24x / 1.24x
+     10000 |     1035.2  |   1.37x (th 2.22x)   |     0.37x (th  2.46x)      |   0.01x   | 2.37/2.74/2.75 | 0.2848*L | 1.26x / 1.26x
+    100000 |     8382.4  |   1.63x (th 2.44x)   |     0.68x (th  2.99x)      |   0.07x   | 2.63/3.31/3.38 | 0.2835*L | 1.26x / 1.26x
+   1000000 |    70453.6  |   1.84x (th 2.63x)   |     1.01x (th  3.45x)      |   0.17x   | 2.84/3.85/4.03 | 0.2837*L | 1.27x / 1.27x
+
+=== AUDIT 2B: Per-Modulus Ensemble-Averaged Bounded-omega(d) NetWork on I_{q_i} ===
+  (Per-modulus ensemble on 60 N: multi-(a,b) first-hit pairs & representative (a,b)=(1,1) Roots(I_{q_i}))
+
+  Bits | Metric            |  w=1 (Prime) |   w <= 2   |   w <= 3   |   w <= 4   |  All OddSF
+  -----+-------------------+--------------+------------+------------+------------+-----------
+    64 | AvgPairs (<TIME>) |    15.20 (60) |   6.58 (60) |   4.80 (60) |   4.80 (60) |   4.80 (60)
+       | MeanRootRatio    |     1.00x    |    2.74x   |    3.58x   |    3.64x   |    3.64x
+       | Coupled NetWork  |     1.00x    |    1.17x   |    1.15x   |    1.17x   |    1.17x
+       | Decoupled NetWk  |     1.00x    |    1.19x   |    1.13x   |    1.15x   |    1.15x
+  -----+-------------------+--------------+------------+------------+------------+-----------
+    80 | AvgPairs (<TIME>) |    23.65 (60) |   8.75 (60) |   6.47 (60) |   6.47 (60) |   6.47 (60)
+       | MeanRootRatio    |     1.00x    |    2.89x   |    3.95x   |    4.15x   |    4.15x
+       | Coupled NetWork  |     1.00x    |    1.11x   |    1.08x   |    1.12x   |    1.12x
+       | Decoupled NetWk  |     1.00x    |    1.07x   |    1.08x   |    1.13x   |    1.13x
+  -----+-------------------+--------------+------------+------------+------------+-----------
+    96 | AvgPairs (<TIME>) |    28.95 (60) |   8.97 (60) |   7.58 (60) |   7.00 (60) |   6.80 (60)
+       | MeanRootRatio    |     1.00x    |    3.08x   |    4.47x   |    4.82x   |    4.85x
+       | Coupled NetWork  |     1.00x    |    0.97x   |    1.19x   |    1.17x   |    1.13x
+       | Decoupled NetWk  |     1.00x    |    0.95x   |    1.17x   |    1.17x   |    1.14x
+  -----+-------------------+--------------+------------+------------+------------+-----------
+   112 | AvgPairs (<TIME>) |    29.88 (60) |  10.82 (60) |   7.27 (60) |   6.58 (60) |   6.58 (60)
+       | MeanRootRatio    |     1.00x    |    3.32x   |    5.15x   |    5.72x   |    5.78x
+       | Coupled NetWork  |     1.00x    |    1.19x   |    1.20x   |    1.21x   |    1.22x
+       | Decoupled NetWk  |     1.00x    |    1.20x   |    1.25x   |    1.26x   |    1.27x
+  -----+-------------------+--------------+------------+------------+------------+-----------

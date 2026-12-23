@@ -1,0 +1,37 @@
+Budget: 24 MAP-Elites gens on 8 training 256-bit N (36 trials/N, top8 alpha); held-out n=5 at 256b & 512b
+Seed Prest-Zimm (3,3) [train256, <TIME>]: alpha=-1.800, norm=71.875, resQBits=61.6, avgE=1.241910e-07
+  [Gen 01, <TIME>] Niche champ (cov= 2/36): alpha=-0.386, norm=72.166, resQ=62.9b, E=9.306902e-08
+  [Gen 02, <TIME>] Niche champ (cov= 3/36): alpha=-1.337, norm=72.032, resQ=62.9b, E=1.070489e-07
+  [Gen 04, <TIME>] Niche champ (cov= 3/36): alpha=-1.961, norm=71.719, resQ=61.5b, E=1.414034e-07
+  [Gen 06, <TIME>] Niche champ (cov= 4/36): alpha=-2.277, norm=72.389, resQ=64.4b, E=1.241853e-07
+  [Gen 07, <TIME>] Niche champ (cov= 4/36): alpha=-1.458, norm=72.377, resQ=62.8b, E=1.141950e-07
+  [Gen 08, <TIME>] Niche champ (cov= 5/36): alpha=-1.023, norm=71.607, resQ=62.0b, E=1.119230e-07
+  [Gen 09, <TIME>] Niche champ (cov= 5/36): alpha=-1.842, norm=72.376, resQ=63.9b, E=1.184344e-07
+  [Gen 10, <TIME>] Niche champ (cov= 6/36): alpha=-2.278, norm=71.978, resQ=62.9b, E=1.362071e-07
+  [Gen 11, <TIME>] Niche champ (cov= 6/36): alpha=-1.984, norm=72.162, resQ=61.9b, E=1.346785e-07
+  [Gen 12, <TIME>] Niche champ (cov= 6/36): alpha=-2.052, norm=72.085, resQ=63.4b, E=1.268511e-07
+  [Gen 14, <TIME>] Niche champ (cov= 6/36): alpha=-2.332, norm=72.315, resQ=62.9b, E=1.330035e-07
+  [Gen 15, <TIME>] Niche champ (cov= 6/36): alpha=-2.414, norm=72.256, resQ=62.6b, E=1.348454e-07
+  [Gen 18, <TIME>] Niche champ (cov= 6/36): alpha=-2.036, norm=71.771, resQ=62.0b, E=1.397866e-07
+
+Best Evolved Genome: SearchGenome[pExpMin=0.18075524275792051, pExpMax=0.2559444895586845, skewScaleMin=0.48264523213045796, skewScaleMax=1.6154612706107117, maxMultiplierK=4, mShiftRadius=0, numTrials=36, topKForAlpha=8, rotRadius=2, shiftRadius=1]
+
+=== HELD-OUT 256-BIT PREST-ZIMMERMANN DEG-(3,3) ===
+  Idx | alpha(f)  alpha(g) | normSum | skew         | resQBits |   Murphy E    | ms
+  ----+--------------------+---------+--------------+----------+---------------+----
+  #00 |   -0.552    -1.352 |  70.204 |    5.884e+06 |       53 | 1.8890552e-07 | <TIME>
+  #01 |   -0.198    -1.552 |  72.108 |    2.207e+06 |       62 | 1.3147099e-07 | <TIME>
+  #02 |   -0.591    -1.145 |  71.439 |    1.094e+06 |       61 | 1.3528309e-07 | <TIME>
+  #03 |   -0.427    -2.731 |  71.854 |    1.737e+06 |       62 | 1.7667839e-07 | <TIME>
+  #04 |   -0.520    -1.782 |  71.806 |    1.521e+06 |       63 | 1.3549609e-07 | <TIME>
+  AVG | alphaSum= -2.170 | normSum= 71.482 | avgE=1.5356681e-07
+
+=== HELD-OUT 512-BIT PREST-ZIMMERMANN DEG-(3,3) ===
+  Idx | alpha(f)  alpha(g) | normSum | skew         | resQBits |   Murphy E    | ms
+  ----+--------------------+---------+--------------+----------+---------------+----
+  #00 |   -1.226    -0.202 | 145.681 |    3.323e+12 |      126 | 3.3941586e-13 | <TIME>
+  #01 |   -0.823    +0.169 | 145.950 |    5.086e+12 |      124 | 2.4937249e-13 | <TIME>
+  #02 |   -1.265    -1.754 | 146.098 |    6.720e+12 |      128 | 3.8892849e-13 | <TIME>
+  #03 |   -3.090    -0.270 | 146.888 |    8.592e+12 |      130 | 3.6053489e-13 | <TIME>
+  #04 |   -0.405    -2.466 | 146.191 |    8.463e+12 |      129 | 3.5638917e-13 | <TIME>
+  AVG | alphaSum= -2.266 | normSum=146.161 | avgE=3.3892818e-13

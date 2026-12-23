@@ -1,0 +1,14 @@
+=== PROBE 1 (WALL 3, Oracle-Aided): Unrounded Exact-Gauss Harvey-Hittmeir FME Audit (L = 1000) ===
+   64-bit | medK=    6550 (M=   81) | (a,b) avgRun=1.42 (max=44) | uniqShifts=0.99652 | modM=  81 (IID  81.0) | d1=1.000 d2=0.975 | [CERT]
+   96-bit | medK=  491553 (M=  702) | (a,b) avgRun=1.67 (max=377) | uniqShifts=1.00000 | modM= 518 (IID 533.3) | d1=1.000 d2=0.650 | [CERT]
+  128-bit | medK=42266414 (M= 6502) | (a,b) avgRun=1.41 (max=25) | uniqShifts=1.00000 | modM= 917 (IID 927.0) | d1=1.000 d2=0.990 | [CERT]
+
+=== PROBE 2: Exact Prime vs. Odd-Squarefree [L, 2L] Root & lcm-Bit Audit (single 96-bit N) ===
+  (Exact root and lcm counts only; see MulderHittmeirAuditV2 Audit 2B for coupled per-modulus NetWork)
+     L   | Prime QR | PrimeRoots | SF QR Moduli | SF TotalRoots | RootRatio | SF/L   | lcmBits(P / SF)  | lcmRatio
+  -------+----------+------------+--------------+---------------+-----------+--------+------------------+---------
+     100 |       8  |        16  |         13   |           36  |    2.25x  | 0.3600 |     117 /     177 |   1.51x
+     300 |      22  |        44  |         31   |           80  |    1.82x  | 0.2667 |     384 /     522 |   1.36x
+    1000 |      61  |       122  |        101   |          286  |    2.34x  | 0.2860 |    1284 /    1891 |   1.47x
+    3000 |     172  |       344  |        295   |          888  |    2.58x  | 0.2960 |    4164 /    5856 |   1.41x
+   10000 |     484  |       968  |        923   |         2944  |    3.04x  | 0.2944 |   13384 /   19642 |   1.47x

@@ -1,0 +1,30 @@
+Primitive Jacobi symbol verified against Euler criterion [PASS]
+
+=== PROBE 1A: Soft-Homomorphism Subgroup-Residue MI Upper-Bound Audit (single 62-bit N, T = 65,536; 30 tests = 6 observables x 5 moduli) ===
+  [CONTROL] Jacobi(a_nonQR^s, N) vs s mod 2: MI = 1.000000 bits, z = +46340.2 [CALIBRATED]
+
+  (Plug-in MI null bias = (K-1)(m-1)/(2*T*ln2): at m=8, 7.7e-5b for K=2, 5.4e-4b for K=8; Bonferroni 1% |z|~3.5)
+  Projection (QR base)  |  m=2 z   |  m=3 z   |  m=5 z   |  m=7 z   |  m=8 z   | max MI (bits)
+  ----------------------+----------+----------+----------+----------+----------+--------------
+  Jacobi(y + 1, N)      |   -0.58  |   +0.48  |   -0.77  |   -0.89  |   +1.22  |   0.000127
+  Jacobi(y - 1, N)      |   -0.71  |   -0.94  |   -0.65  |   -0.90  |   -1.30  |   0.000032
+  LSB parity (y & 1)    |   -0.46  |   -0.70  |   -0.72  |   +1.87  |   -0.02  |   0.000137
+  Top-3-bit bucket      |   +0.76  |   -0.05  |   -1.17  |   -0.04  |   +1.64  |   0.000718
+  Popcount(y) mod 2     |   +0.55  |   +1.59  |   -0.10  |   +0.81  |   +0.42  |   0.000097
+  CF-3 quotient parity  |   -0.29  |   -0.09  |   -0.42  |   -1.19  |   -0.63  |   0.000051
+
+=== PROBE 1B: Direct HGJ Pair-Correlation Upper-Bound Audit on y1 * y2 == a^{p+q} mod N (single 62-bit N, T = 65,536) ===
+  Pair Corr Jacobi(y+1)   : Pearson z =  +0.57  (null |z| < 3.5)
+  Pair Corr LSB(y)        : Pearson z =  -0.90  (null |z| < 3.5)
+  Pair Corr y / N (real)  : Pearson z =  -1.32  (null |z| < 3.5)
+  Pair Corr Popcount(y)&1 : Pearson z =  +1.20  (null |z| < 3.5)
+  Pair Corr CF-3 parity   : Pearson z =  -2.06  (null |z| < 3.5)
+
+=== PROBE 2: Regev Lattice L (d = 4 << sqrt(log N)) & Classical Dual-Oracle (L*) Audit ===
+  Metric: fractional distance dist(<w, z*>, Z) in [0, 0.5]; uniform random mean = 0.2500.
+
+  Bits | Factored | Avg ||z*||2 | BoxColl | QuantumCtrl | LogPhase w | 4D-DFT Cos | 4D-DFT Jac
+  -----+----------+-------------+---------+-------------+------------+------------+-----------
+   28  |  20 / 20 |      69.08  |      0  |    0.0307   |   0.2323   |   0.2063   |   0.2875
+   32  |  20 / 20 |     146.17  |      0  |    0.0184   |   0.2277   |   0.2750   |   0.2125
+   36  |  19 / 20 |     273.19  |      0  |    0.0195   |   0.1931   |   0.2563   |   0.1875

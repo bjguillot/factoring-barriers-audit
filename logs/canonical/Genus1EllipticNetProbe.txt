@@ -1,0 +1,48 @@
+Self-checks: BSGS #E(F_1009)=975, Matched Stange==Montg==Affine (2 zeros), Rank-2 Net (325 cells, 6 zeros) [PASS]
+
+=== PROBE 1A: Exact Verification of Genus-1 Overlap & Sharp |K(A,B)+1| <= 2*sqrt(ell) ===
+  Verified exact |H_a|, |H_a cap H_b|, |H_a cup H_b| across 10 N x 364 primes (7 <= ell <= 2500; 3640 total) [PASS]
+  Max sharp shifted |K(A,B)+1| / (2*sqrt(ell)) = 0.9891 (<= 1.0000) | raw |K|/(2*sqrt(ell)) = 1.0088
+
+=== PROBE 1B: Cumulative Quadratic-Image Sieve Scaling (Effective Exponent Shift Delta_gamma) ===
+  Sieve X | Primes | log2(Primorial M) | -log2(SurvFrac rho) | Eff Shift Delta_gamma | Theory ln2/ln(ln M)
+  --------+--------+-------------------+---------------------+-----------------------+--------------------
+      20  |     7  |         22.2 b    |          6.40 b     |        0.2880         |       0.2535
+      50  |    14  |         58.1 b    |         13.31 b     |        0.2291         |       0.1876
+     100  |    24  |        119.8 b    |         23.32 b     |        0.1946         |       0.1568
+     200  |    45  |        271.0 b    |         44.34 b     |        0.1636         |       0.1324
+     500  |    94  |        683.6 b    |         93.33 b     |        0.1365         |       0.1125
+    1000  |   167  |       1378.6 b    |        166.30 b     |        0.1206         |       0.1010
+    2000  |   302  |       2797.6 b    |        301.29 b     |        0.1077         |       0.0916
+    5000  |   668  |       7085.1 b    |        667.29 b     |        0.0942         |       0.0816
+
+=== PROBE 2A: Matched-Curve Stange Rank-1 Ladder (1 init inv + inv-free loop) vs. Montgomery ===
+  Modulus | Scalar | Stange Mults/bit | Montg Mults/bit | Stange / Montg | Stange ms | Montg ms
+  --------+--------+------------------+-----------------+----------------+-----------+---------
+    64 b  |  64 b  |       40.0       |       11.0      |     3.64x      | <TIME> | <TIME>
+   128 b  |  64 b  |       40.0       |       11.0      |     3.64x      | <TIME> | <TIME>
+   256 b  |  64 b  |       40.0       |       11.0      |     3.64x      | <TIME> | <TIME>
+
+=== PROBE 2B: Single-Curve Blind Rank-2 Elliptic Net W(m, n) mod N (Fixed Box Radius Bmax = 2.5*2^{(b-0.5)/4}) ===
+  (Strict attribution: Setup-GCD hits separated from Net-Splits; B* is a 2D box radius so table work = Theta((B*)^2) ~ N^{1/2})
+  Bits | Trials | NetSplit | SetupGCD | Timeout | Bmax | NetAvgB* | NetMedB* | NetMaxB* | NetAvgB*/2^{(b-0.5)/4} |   ms
+  -----+--------+----------+----------+---------+------+----------+----------+----------+------------------------+-------
+   24  |   30   |   30/30  |     0    |     0   |  147 |    27.4  |     29   |     48   |      0.4669      | <TIME>
+   28  |   30   |   30/30  |     0    |     0   |  294 |    40.3  |     39   |     77   |      0.3433      | <TIME>
+   32  |   20   |   20/20  |     0    |     0   |  587 |   107.2  |    119   |    184   |      0.4564      | <TIME>
+
+=== PROBE 3A: Rank-1 Elliptic-Net Subgroup-Residue MI Upper-Bound Audit (60-bit N, T = 16,384) ===
+  (12 total tests; plug-in null bias = (K-1)(M-1)/(2*T*ln2); Bonferroni 1% |z| ~ 3.3)
+  EDS Observable    |  m=2 z   |  m=3 z   |  m=5 z   |  m=7 z   | max MI (bits) | m=7 NullBias
+  ------------------+----------+----------+----------+----------+---------------+-------------
+  Jacobi(W(n), N)   |   +1.62  |   -0.94  |   +0.68  |   +1.01  |   0.000419    |   0.000264
+  LSB(W(n))         |   -0.67  |   +3.22  |   +0.00  |   -0.09  |   0.000372    |   0.000264
+  Top-3-bit W(n)    |   +1.84  |   -0.83  |   +0.54  |   -0.23  |   0.001762    |   0.001849
+
+=== PROBE 3B: Generic Hasse-Weil |a_p|/2^{(b-0.5)/4} vs. Sato-Tate (8/(3*pi)=0.8488) & CM Collapse ===
+  Bits | Trials | Generic Avg |a_p| | |a_p| / 2^{(b-0.5)/4} | Supersing (p=3 mod 4) |a_p| |  ms
+  -----+--------+-------------------+-----------------------+-----------------------------+-----
+   32  |   25   |         221.2     |     0.9421      |             0.0             | <TIME>
+   38  |   25   |         581.5     |     0.8758      |             0.0             | <TIME>
+   44  |   25   |        1907.6     |     1.0157      |             0.0             | <TIME>
+   48  |   25   |        3159.6     |     0.8412      |             0.0             | <TIME>

@@ -1,0 +1,2 @@
+=== GnfsPolyScorer Self-Check (including 120-bit skew anti-truncation) ===
+  120-bit skewed cubic: optS=1.099512e+12 (exact 1.099512e+12, relErr=4.90e-08), logL2=41.588831 [PASS]

@@ -1,0 +1,28 @@
+Product-tree cofactor powers & monic subproduct-tree FME self-check [PASS]
+
+=== EXP 1: Blind N-Derived Proxy-Interval Correctness Check (28-to-40-bit toy scale; not asymptotic N^{1/6}) ===
+  Bits |        N        | Pairs | Hit (a,b) | |I_QR| |  K+1  |  Channel    | ms   | Check
+  -----+-----------------+-------+-----------+--------+-------+-------------+------+------
+   28  |       151878217 |    2  | ( 1,  2)  |     3  |    21 | FME-gcd     | <TIME> | [PASS]
+   30  |       594507239 |    2  | ( 1,  2)  |     5  |    25 | FME-gcd     | <TIME> | [PASS]
+   32  |      3028340957 |    6  | ( 1,  4)  |     3  |    84 | FME-gcd     | <TIME> | [PASS]
+   34  |      8765276749 |    9  | ( 4,  1)  |     3  |   101 | FME-gcd     | <TIME> | [PASS]
+   36  |     36442873169 |    6  | ( 1,  4)  |     9  |   125 | FME-gcd     | <TIME> | [PASS]
+   38  |    188502559409 |    1  | ( 1,  1)  |     7  |    27 | direct-modN | <TIME> | [PASS]
+   40  |    904309640813 |    1  | ( 1,  1)  |     9  |    34 | FME-gcd     | <TIME> | [PASS]
+
+=== EXP 1B (Candidate B): Extended Blind Mulder-Hittmeir Factoring (40-to-72-bit, 3 N/size) ===
+  (Zero oracle; polylog factors and heavy pair-count tails dominate at 40-72b -- correctness/scalability only)
+  Bits | Solved | Pairs (min-max) | |I_QR| (min-max) | Baby K+1 (min-max) | FME/ModN | Avg ms | Check
+  -----+--------+-----------------+------------------+--------------------+----------+--------+-------
+   40  |  3/3   |      1 - 7      |      7 - 17      |      32 - 99       |   2 / 1  | <TIME> | [PASS]
+   48  |  3/3   |      1 - 6      |     22 - 25      |      81 - 503      |   1 / 2  | <TIME> | [PASS]
+   56  |  3/3   |      2 - 7      |     45 - 48      |     460 - 847      |   3 / 0  | <TIME> | [PASS]
+   64  |  3/3   |      2 - 28     |     95 - 109     |    1169 - 9762     |   3 / 0  | <TIME> | [PASS]
+   72  |  3/3   |      2 - 7      |    226 - 255     |    3111 - 7888     |   3 / 0  | <TIME> | [PASS]
+
+=== EXP 2 (Oracle-Aided): PRIME/ANY on [q^{1/3}, 2q^{1/3}] (=1.5x I_q); r=2 sqHit on [q^{1/5}, 2q^{1/5}] (rate N^{-1/10}/ln N; max 300 pairs/N) ===
+   64-bit (60 N, <TIME>): PRIME avg= 14.0 (PNT ~10.7, p95= 41, max= 85, hit=60/60) | ANY avg= 2.4 (p95= 5, max=16) | r=2 sqHit=20/60
+   80-bit (60 N, <TIME>): PRIME avg= 15.7 (PNT ~13.3, p95= 39, max= 77, hit=60/60) | ANY avg= 2.7 (p95= 7, max=10) | r=2 sqHit=10/60
+   96-bit (60 N, <TIME>): PRIME avg= 16.4 (PNT ~16.0, p95= 41, max= 59, hit=60/60) | ANY avg= 3.0 (p95= 8, max=11) | r=2 sqHit= 2/60
+  112-bit (40 N, <TIME>): PRIME avg= 23.3 (PNT ~18.7, p95= 68, max=135, hit=40/40) | ANY avg= 2.7 (p95= 7, max= 9) | r=2 sqHit= 0/40

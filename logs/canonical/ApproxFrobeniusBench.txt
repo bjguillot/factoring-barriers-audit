@@ -1,0 +1,34 @@
+=== APPROX-FROBENIUS BENCHMARK: Linear LLL vs. Bilinear Splittings (128-bit N, monic deg-5 F, monic A & B) ===
+  Metric: log10(Dickman rho single-step descent prob into primes <= B = r/2); higher is better.
+  (Note: L2 and L3 select identical reduced rows on this 4-point skew grid; paper claims L1 vs. B1/B2 only.)
+
+--- Target Special-q Prime: 16-bit (B = 2^15, 10 moduli, <TIME>) ---
+  Method     | Avg MaxFactor(bits) | Avg SumFactors(bits) | Avg log10(DescentProb)
+  -----------+---------------------+----------------------+-----------------------
+  L1 (deg1)  |        55.50        |         69.65        |         -2.013
+  L2 (deg2)  |        57.09        |         69.48        |         -2.110
+  L3 (deg3)  |        57.09        |         69.48        |         -2.110
+  B1 (A|Q)   |        91.08        |        135.41        |         -5.345
+  B1-Sm(d2)  |        65.35        |         75.92        |         -2.712
+  B2 (AB-F)  |        77.90        |        179.06        |         -7.048
+
+--- Target Special-q Prime: 20-bit (B = 2^19, 10 moduli, <TIME>) ---
+  Method     | Avg MaxFactor(bits) | Avg SumFactors(bits) | Avg log10(DescentProb)
+  -----------+---------------------+----------------------+-----------------------
+  L1 (deg1)  |        64.20        |         77.33        |         -1.672
+  L2 (deg2)  |        69.62        |         79.44        |         -1.958
+  L3 (deg3)  |        69.62        |         79.44        |         -1.958
+  B1 (A|Q)   |        90.22        |        128.65        |         -3.349
+  B1-Sm(d2)  |        73.51        |         85.90        |         -2.206
+  B2 (AB-F)  |        80.54        |        186.77        |         -4.851
+
+--- Target Special-q Prime: 24-bit (B = 2^23, 10 moduli, <TIME>) ---
+  Method     | Avg MaxFactor(bits) | Avg SumFactors(bits) | Avg log10(DescentProb)
+  -----------+---------------------+----------------------+-----------------------
+  L1 (deg1)  |        73.81        |         83.49        |         -1.509
+  L2 (deg2)  |        75.73        |         87.72        |         -1.610
+  L3 (deg3)  |        75.73        |         87.72        |         -1.610
+  B1 (A|Q)   |        93.99        |        127.35        |         -2.428
+  B1-Sm(d2)  |        78.77        |         98.66        |         -1.756
+  B2 (AB-F)  |        82.85        |        190.67        |         -3.442
+

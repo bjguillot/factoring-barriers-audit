@@ -1,0 +1,13 @@
+Cantor-Zassenhaus (p<=500) & Hensel p^2 lifting (p<=31) verified [PASS]
+
+=== 3-WAY RECALL-VERIFIED LINE-SIEVE BENCHMARK (128-bit, n=3, B=50000, A=1.2e+06) ===
+  Budgets: Mont(2,2) 30 trials | Klei(4,1) 30 trials | PrZi(3,3) defaultSeed (36 trials, top8 alpha)
+  #00 Mont(2,2): E=8.338e-04 | norm=43.34 | alpha= -0.08 | smoothF=59425, smoothG=22693, BOTH=1148 / 1168450 [rec=6761/0] (<TIME>)
+  #00 Klei(4,1): E=1.607e-03 | norm=33.47 | alpha= -1.60 | smoothF=15840, smoothG=205250, BOTH=2659 / 1169668 [rec=28281/0] (<TIME>)
+  #00 PrZi(3,3): E=2.950e-04 | norm=34.89 | alpha= -0.76 | smoothF=23016, smoothG=29712, BOTH= 697 / 1208440 [rec=1201122/0] (<TIME>)
+  #01 Mont(2,2): E=1.038e-03 | norm=43.31 | alpha= -1.16 | smoothF=50724, smoothG=35585, BOTH=1491 / 1168348 [rec=14110/0] (<TIME>)
+  #01 Klei(4,1): E=1.833e-03 | norm=33.26 | alpha= -2.38 | smoothF=18804, smoothG=203802, BOTH=3261 / 1169926 [rec=55552/0] (<TIME>)
+  #01 PrZi(3,3): E=3.058e-04 | norm=34.42 | alpha= -0.26 | smoothF=26786, smoothG=22377, BOTH= 555 / 1176664 [rec=451934/0] (<TIME>)
+  #02 Mont(2,2): E=1.289e-03 | norm=43.25 | alpha= -1.99 | smoothF=51894, smoothG=47414, BOTH=1935 / 1167682 [rec=9785/0] (<TIME>)
+  #02 Klei(4,1): E=1.446e-03 | norm=33.77 | alpha= -1.59 | smoothF=16414, smoothG=208648, BOTH=3012 / 1167742 [rec=37897/0] (<TIME>)
+  #02 PrZi(3,3): E=3.909e-04 | norm=34.36 | alpha= -1.62 | smoothF=38879, smoothG=23453, BOTH= 871 / 1196730 [rec=1188266/0] (<TIME>)
